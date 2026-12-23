@@ -9,14 +9,16 @@ branch you pick in GitHub's branch selector (see [Deploying a specific branch](#
 
 Each run:
 
-1. checks the site files and syntax-checks `index.js` (a broken build never reaches S3),
+1. checks the site files and syntax-checks every `.js` file (a broken build never reaches S3),
 2. logs in to AWS,
 3. removes `.git/` and `.github/` from the bucket (older deploys uploaded them publicly),
-4. uploads `fonts/` with a 1-year cache, then everything else with an always-revalidate cache,
-   deleting from the bucket anything you deleted locally,
+4. uploads `fonts/` with a 1-year cache, then `art/` and everything else with an
+   always-revalidate cache, deleting from the bucket anything you deleted locally,
 5. invalidates CloudFront so the new version is live immediately.
 
-**Uploaded:** `index.html`, `index.css`, `index.js`, `fonts/`, `MohdSakib_Resume.pdf`.
+**Uploaded:** `index.html`, `index.css`, `index.js`, `engrave.js` (the 3D stamps), `office.js`
+(the post office simulation), `art/` (stamp posters and the link-preview image), `fonts/`,
+`MohdSakib_Resume.pdf`.
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 
 ## Deploying a specific branch
@@ -173,8 +175,13 @@ switches over automatically as soon as the `AWS_ROLE_ARN` variable exists.
 | `fonts/*.woff2` | `max-age=31536000, immutable` | Never change; browsers keep them for a year |
 | everything else | `max-age=0, s-maxage=86400, must-revalidate` | Same filenames every deploy, so browsers always check for a new version (cheap 304s). CloudFront keeps a copy for a day; every deploy invalidates it. |
 
-If you ever replace a font file, give it a new name (e.g. `Inter-v2.woff2`) and update
-`index.css`. Otherwise returning visitors keep the old font for up to a year.
+If you ever replace a font file, give it a new name (e.g. `Anek-v5.woff2`) and update
+`index.css` and the preload tag in `index.html`. Otherwise returning visitors keep the old font
+for up to a year.
+
+`Anek-v4.woff2` and `Kalam-v4.woff2` are cut down to the characters this page uses: all of
+basic English, and only the Hindi words that are on the page now. Edit English freely. New Hindi
+words still show, but in the visitor's system font until the file is cut again.
 
 ## Troubleshooting
 
