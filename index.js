@@ -1,263 +1,192 @@
 /* index.js
-   Runs the page. Scrolling moves the lift, the lift moves the camera, and the
-   camera decides which floor is awake. Everything a visitor can read or press
-   is ordinary HTML and works without the building. */
+   Directs the day: reads the scroll, moves the camera, changes the light, walks the
+   engineer from place to place and keeps the clock. The words are in index.html, the
+   colours in index.css, what the crowd does in acts.js, who they are in crowd.js and how
+   they are drawn in people.js. */
 (() => {
   "use strict";
-  const { $, $$ } = Demos, { stage, Ops, UNITS, SUITES } = Floors;
-  const root = document.documentElement, canvas = $("#stage");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)"), small = matchMedia("(max-width: 900px)"), hovers = matchMedia("(hover: hover)");
-  const NAMES = ["Roof", "Studio", "AI lab", "Tenants", "Gates", "Operations", "People", "Server room", "Lobby"], KEYS = "R7654321G", LAST = NAMES.length - 1;
-  const RAD = Math.PI / 180, FOV = 24 * RAD, SPREAD = 2 * Math.tan(FOV / 2);
-  const now = () => performance.now() / 1000;
-  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-  const mix = (a, b, k) => a + (b - a) * k;
-  const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-  const near = (dt, speed) => 1 - Math.exp(-dt * speed);     // how far to move towards a goal in this frame
+  const { $, $$, node } = Page, { V, board, make } = Acts, { S, forms, W, H, D } = Crowd, { hex, mix, sat, smooth, camera, STRIDE } = People, { min, max, abs, sin, round, floor, exp, hypot, atan2, PI } = Math;
+  const root = document.documentElement; clearTimeout(window.plain); root.classList.add("js");
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-aspect-ratio: 1/1)"), canvas = $("#crowd"), sky = $("#sky"), lid = $("#lid"), over = $("#over");
+  const { wide, tall, slim, ribbon } = forms;
 
-  const demos = Demos.start(); clearTimeout(window.plain); root.classList.add("js");
-
-  /* ---------- where are we? ----------
-     Each section holds the lift while it is being read. Between two sections
-     the lift travels: pos 2.5 is half way from stop 2 to stop 3. */
-
-  const sections = $$("main [data-stop]");
-  let vw = 1, vh = 1, words = 400, stops = [], goal = 0, pos = 0;
-  function measure() {
-    vw = root.clientWidth; vh = canvas.clientHeight || innerHeight; words = $("#hero-h").offsetTop; const y = scrollY, phone = small.matches;
-    stops = sections.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top + y, bottom: r.bottom + y }; });
-    stops.forEach((s, k) => {
-      const next = stops[k + 1];
-      s.from = k ? s.top - vh * (phone ? 0.12 : 0.2) : 0;
-      s.till = !next ? Infinity : !k ? vh * 0.04 : phone ? next.top - vh * 0.8 : Math.max(s.from, s.bottom - vh * 0.8);
-    });
-  }
-  function locate(y) {
-    for (let k = 0; k < LAST; k++) {
-      if (y <= stops[k].till) return k;
-      if (y < stops[k + 1].from) return k + smooth(stops[k].till, stops[k + 1].from, y);
-    }
-    return LAST;
-  }
-  // how far through the current section the reader is, 0 to 1
-  const reading = (k) => { const s = stops[k]; return s && s.till > s.from && s.till < Infinity ? clamp((scrollY - s.from) / (s.till - s.from)) : 0.5; };
-
-  /* ---------- the lift panel ---------- */
-
-  const GLYPHS = {
-    R: "11110100011000111110101001001010001", 7: "11111000010001000100010000100001000", 6: "01110100001000011110100011000101110", 5: "11111100001111000001000011000101110",
-    4: "00010001100101010010111110001000010", 3: "11111000100010000010000011000101110", 2: "01110100010000100010001000100011111", 1: "00100011000010000100001000010001110",
-    G: "01110100011000010111100011000101110", down: "00100001000010010101011100010000000", up: "00000001000111010101001000010000100",
+  /* ---------- the day ----------
+     How the crowd stands in each part. Two values in a list are for wide and tall screens.
+     `cols` is how many people fit across, `hold` which edge of the crowd is pinned to the
+     layout. Projects have one entry for all of them: on a wide screen the shape of the
+     place that index.css gives them decides how the crowd stands. */
+  const DAY = {
+    hero: { form: [wide, slim], cols: [46, 38.6], pitch: 0.15, time: 540, turn: PI },
+    about: { form: [tall, slim], cols: [25, 38.6], pitch: 0.12, yaw: [-0.26, 0], time: 600, turn: PI * 0.92 },
+    ask: { form: [wide, tall], cols: [38, 24], pitch: 0.2, hold: "top", time: 720 },
+    project: { form: [null, slim], cols: [54, 38.6], pitch: 0.14, time: 780, until: 1080, turn: PI },
+    more: { form: [wide, slim], cols: [54, 38.6], pitch: 0.15, time: 1110 },
+    load: { form: [wide, slim], cols: [46, 38.6], pitch: 0.2, time: 1260 },
+    proof: { form: [wide, slim], cols: [46, 38.6], pitch: 0.15, time: 1330 },
+    jobs: { form: [tall, slim], cols: [27, 38.6], pitch: 0.14, time: 1430 },
+    stack: { form: [ribbon, ribbon], cols: [62, 31], pitch: 0.14, time: 1800 },
+    contact: { form: [wide, slim], cols: [46, 38.6], pitch: 0.15, time: 1980, nat: 1 },
   };
-  const led = $("#led").getContext("2d"); let ledWas = "";
-  function drawLed(key, way, t) {
-    const roll = way ? Math.floor(t * 14) % 9 : 0, now = key + way + roll; if (now === ledWas) return; ledWas = now;
-    const on = new Set(), plot = (glyph, x0, dy) => { for (let i = 0; i < 35; i++) if (GLYPHS[glyph][i] === "1") on.add(x0 + (i % 5) + ((1 + Math.floor(i / 5) + dy + 9) % 9) * 14); };
-    if (way) { plot(way > 0 ? "down" : "up", 1, way * roll); plot(key, 8, 0); } else plot(key, 5, 0);
-    led.clearRect(0, 0, 112, 72);
-    for (let i = 0; i < 126; i++) { led.fillStyle = on.has(i) ? "#ffb238" : "#1b2350"; led.beginPath(); led.arc((i % 14) * 8 + 4, Math.floor(i / 14) * 8 + 4, 2.9, 0, 7); led.fill(); }
-  }
+  // A project in index.html holds nothing but words, so its place for the crowd is added here.
+  // Whatever is not a list, the tools or a link stays together under the title.
+  for (const el of $$(".project")) { const rest = $$(":scope > :is(ul, .built, .go)", el), say = node("div", {}, ...[...el.children].filter((e) => !rest.includes(e))); el.classList.add("scene"); el.dataset.scene = "project"; el.replaceChildren(node("div", { className: "stand" }), node("i", { className: "spot" }), node("div", { className: "project__pin" }, say, ...rest)); }
+  // Any colour CSS can write, as red, green and blue
+  const ink = document.createElement("canvas").getContext("2d"), rgb = (c) => { ink.fillStyle = "#888"; ink.fillStyle = c; return hex(ink.fillStyle); };
+  const scenes = $$(".scene").filter((el) => DAY[el.dataset.scene]).map((el) => { const name = el.dataset.scene, css = getComputedStyle(el), read = (v) => css.getPropertyValue(v).trim(), tone = ["--t1", "--t2", "--t3"].flatMap((v) => rgb(read(v))); return { el, name, nat: 0, ...DAY[name], sky: read("--sky"), rgb: rgb(read("--sky")), tones: new Float32Array([...tone, ...tone, ...tone]), act: make[name](el), stand: $(".stand", el), spot: $(".spot", el) }; });
+  const acts = Object.fromEntries(scenes.map((s) => [s.name, s.act])), same = (name) => scenes.filter((s) => s.name === name);
+  for (const { name, until } of scenes) if (until) same(name).forEach((s, k, all) => { s.time = mix(s.time, until, k / max(1, all.length - 1)); s.until = 0; });
+  const pick = (v) => (Array.isArray(v) ? v[narrow.matches ? 1 : 0] : v);
 
-  const lift = $("#lift"), liftOpen = $("#liftOpen"), keys = $$(".lift__keys a"), menu = $$(".bar__nav a");
-  const BELONGS = { 2: 0, 3: 0, 4: 0, 5: 1, 6: 2, 7: 3, 8: 4 };       // which link in the top bar covers which stop
-  let here = -1;
-  function arriveAt(k) {
-    if (k === here) return; here = k;
-    keys.forEach((a, i) => (i === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
-    menu.forEach((a, i) => (BELONGS[k] === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
-    $("#liftName").textContent = NAMES[k]; $("#ledText").textContent = `Now at: ${NAMES[k]}`;
-    if (k === 2) demos.retrieval.first();
-  }
-  const panel = (open) => { lift.classList.toggle("is-open", open); liftOpen.setAttribute("aria-expanded", String(open)); };
-  liftOpen.addEventListener("click", () => panel(!lift.classList.contains("is-open")));
-  keys.forEach((a) => a.addEventListener("click", () => panel(false)));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lift.classList.contains("is-open")) { panel(false); liftOpen.focus(); } });
-  document.addEventListener("pointerdown", (e) => { if (!lift.contains(e.target)) panel(false); });
+  /* ---------- without WebGL the page is a normal page ---------- */
 
-  /* ---------- day shift, night shift ---------- */
+  let R = null; try { R = People.create(canvas); } catch (e) { console.warn("The crowd cannot be drawn here.", e); }
+  root.classList.toggle("no-gl", !R); V.live = !!R; S.calm = still.matches; still.addEventListener("change", () => { S.calm = still.matches; });
+  for (const e of $$("#year")) e.textContent = new Date().getFullYear();
 
-  const shift = $("#shift"); let day = root.dataset.shift === "day" ? 1 : 0;
-  function setShift(name) {
-    root.dataset.shift = name; shift.setAttribute("aria-checked", String(name === "day"));
-    $('meta[name="theme-color"]').content = name === "day" ? "#e9f1fd" : "#071032"; wake();
-  }
-  shift.addEventListener("click", () => { const name = root.dataset.shift === "day" ? "night" : "day"; setShift(name); try { localStorage.setItem("shift", name); } catch { /* private window */ } });
+  /* ---------- layout to world ---------- */
 
-  /* ---------- things open when the lift gets there ---------- */
-
-  const waiting = new Set();
-  const watch = new IntersectionObserver((list) => { list.forEach((e) => (e.isIntersecting ? waiting.add(e.target) : waiting.delete(e.target))); reveal(); }, { rootMargin: "0px 0px -6% 0px" });
-  $$(".floor__in > *").forEach((el) => { el.stop = +el.closest("[data-stop]").dataset.stop; watch.observe(el); });
-  function reveal() {
-    let n = 0; for (const el of waiting) { if (goal < el.stop - 0.45) continue; el.style.setProperty("--n", n++); el.classList.add("in"); waiting.delete(el); watch.unobserve(el); if (el.id === "signin") pass.drop(); }
-  }
-
-  /* ---------- people: the job being read lights up its team ---------- */
-
-  const jobs = $$(".job"); let team = 2;
-  function readJobs() {
-    const line = innerHeight * (small.matches ? 0.5 : 0.42); let best = 0, gap = Infinity;
-    jobs.forEach((j, i) => { const r = j.getBoundingClientRect(), d = r.top > line ? r.top - line : r.bottom < line ? line - r.bottom : 0; if (d < gap) { gap = d; best = i; } });
-    if (stage.people.team !== best) { stage.people.team = best; jobs.forEach((j, i) => j.classList.toggle("is-now", i === best)); }
-  }
-
-  /* ---------- reception ---------- */
-
-  const MAIL = "mohdsakib9398@gmail.com";
-  const who = $("#who"), topic = $("#topic"), msg = $("#msg");
-  function writePass() { const name = who.value.trim() || "Your name"; $("#passName").textContent = name; $("#passName").style.fontSize = `${clamp(330 / Math.max(...name.split(/\s+/).map((w) => w.length), 8), 17, 27)}px`; $("#passTopic").textContent = topic.value; }
-  function tellTime() { const at = new Date(), say = (o) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...o }).format(at); $("#passDay").textContent = say({ day: "numeric", month: "short" }); $("#passTime").textContent = `${say({ hour: "2-digit", minute: "2-digit" })} IST`; }
-  who.addEventListener("input", () => { writePass(); pass.nudge(60); });
-  topic.addEventListener("change", () => { writePass(); pass.nudge(-190); });
-  $$("[data-topic]").forEach((a) => a.addEventListener("click", () => { topic.value = a.dataset.topic; writePass(); }));
-  $("#signin").addEventListener("submit", (e) => {
-    e.preventDefault(); const name = who.value.trim(), text = msg.value.trim() || "Hello Sakib,";
-    stage.lobby.posted = now(); pass.nudge(520); wake();
-    location.href = `mailto:${MAIL}?subject=${encodeURIComponent(topic.value + (name ? `, from ${name}` : ""))}&body=${encodeURIComponent(name ? `${text}\n\n${name}` : text)}`;
-    $("#signNote").textContent = `Your mail app should be open with the draft. If it isn’t, write to ${MAIL}.`;
-  });
-  $("#copyMail").addEventListener("click", async (e) => {
-    const b = e.currentTarget; let ok = true;
-    try { await navigator.clipboard.writeText(MAIL); } catch { const s = getSelection(); s.selectAllChildren($('.ways a[href^="mailto:"]')); ok = document.execCommand("copy"); }
-    b.textContent = ok ? "Copied" : "Selected"; setTimeout(() => { b.textContent = "Copy"; }, 2200);
-  });
-
-  /* The pass hangs on its cord: a weight on a string that only pulls when it is tight */
-  const pass = (() => {
-    const box = $("#pass"), card = $("#passCard"), cords = $$("#cord path"), LONG = 136; let x = 0, y = 0, vx = 0, vy = 0, a = 0, va = 0, held = null, still = true, hung = false;
-    function paint() {
-      card.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${a.toFixed(4)}rad)`; card.style.backgroundPosition = `${clamp(50 + a * 160, 0, 100)}% ${clamp(40 + a * 90, 0, 100)}%`;
-      const hx = 110 + x, hy = 160 + y, slack = Math.max(0, LONG - Math.hypot(x, y + LONG)) * 0.7;
-      [-1, 1].forEach((k, i) => cords[i].setAttribute("d", `M${110 + k * 34} 24 Q${(110 + k * 20 + hx) / 2 + k * slack} ${(hy + 24) / 2 + slack} ${hx + k * 4} ${hy}`));
+  let w = 1, h = 1, dpr = 1, cap = 2, vh = 1, rem = 1;
+  function measure() {
+    me.k = narrow.matches ? 1.85 : 1; rem = parseFloat(getComputedStyle(root).fontSize) / 16; w = canvas.clientWidth; h = canvas.clientHeight; vh = window.innerHeight; dpr = min(cap, devicePixelRatio || 1); const cw = round(w * dpr), ch = round(h * dpr); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    V.w = w; V.h = vh; V.wide = !narrow.matches; V.floor = vh - (V.wide ? 0 : 72);                     // on tall screens the menu sits at the bottom
+    // a project that fits the window stands still while the crowd plays, a longer one scrolls
+    const pins = V.wide ? $$(".project__pin") : []; $$(".project.is-long").forEach((e) => e.classList.remove("is-long")); pins.filter((e) => e.offsetHeight > vh + 4).forEach((e) => e.parentElement.classList.add("is-long"));
+    const y0 = scrollY; for (const l of links) l.y = $(l.hash).getBoundingClientRect().top + y0;
+    for (const s of scenes) {
+      const box = s.el.getBoundingClientRect(); s.top = box.top + y0; s.end = s.top + box.height; const e = s.stand, r = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }, beside = r.w < w * 0.7, f = s.f = pick(s.form) || (beside ? tall : wide), free = !DAY[s.name].form[0] && !narrow.matches && beside; s.rect = r;
+      // As large as `cols` says, but never so large that bold letters lose a row, and never so
+      // small that the crowd leaves a gap at the sides or at the top
+      const block = f === wide || f === tall, bar = r.y < 10 ? 74 * rem : 0; let scale = r.w / ((free ? 30 : pick(s.cols)) * W); if (block && !s.hold) scale = max(min(scale, (r.h - bar) / (11.2 * H * 0.93)), (r.h + (r.y > 4 ? 0 : 20)) / ((f.rows - 0.6) * H * 0.93)); if (f !== ribbon) scale = max(scale, r.w / ((f.cols - 1.4) * W));
+      const cx = r.x + r.w / 2, at = s.hold === "top" ? [0, (f.rows - 1) * H + 1.62, -(f.rows - 1) * D] : [0, 0, 1.1], on = s.hold === "top" ? [cx, r.y] : [cx, r.y + r.h];
+      s.shot = { at, on, scale, yaw: free ? (cx < w / 2 ? -0.22 : 0.22) : pick(s.yaw) || 0, pitch: s.pitch, fov: s.fov || 0.46 }; const cam = camera({ w, h, ...s.shot });
+      // which rows can be seen, so that words land in the middle of them
+      let lo = 99, hi = -1; for (let k = 0; k < f.rows; k++) { const y = cam.project(0, k * H + 1.0, -k * D)[1]; if (y > max(r.y + bar, 0) && y < min(V.floor, r.y + r.h + 6)) { lo = min(lo, k); hi = max(hi, k); } } s.rows = max(1, hi - lo + 1); s.mid = (lo + hi) / 2 + (s.rows > 12 ? 0.4 : 0); s.across = min(f.cols, r.w / (max(scale, cam.project(0, lo * H + 1, -lo * D)[2]) * W));
+      const back = cam.project(0, (f.rows - 1) * H + 1.6, -(f.rows - 1) * D)[1]; s.fade = s.hold || f === ribbon ? [-9000, -9100] : [max(h * 0.15, back + h * 0.17), max(-h * 0.03, back - 4)];
+      // text that scrolls up behind the crowd stays hidden once it is there: the lid has the colour of the sky
+      s.lid = s.hold || r.w < w * 0.9 || r.y > vh * 0.2 && !narrow.matches ? 0 : narrow.matches && s.name === "load" ? r.y + r.h + 78 : r.y + r.h * (f === ribbon ? 0.3 : 0.55);
+      // the engineer stands where the layout says, on the floor in front of the crowd
+      if (s.name === "hero") s.queue = floorAt(cam, cx, r.y + r.h + (narrow.matches ? 20 : 34 * rem))?.[1] || 3;
+      s.me = null; if (s.turn != null && s.spot?.offsetParent) { const b = s.spot.getBoundingClientRect(), p = floorAt(cam, b.left + b.width / 2, b.bottom + y0 - s.top); if (p) s.me = { x: p[0], z: p[1], turn: s.turn }; } s.cam = cam;
     }
-    function step(dt) {
-      if (still || !box.offsetParent) return; const n = 4, h = Math.min(dt, 0.033) / n;
-      for (let i = 0; i < n; i++) {
-        if (held) { vx = (held.x - x) * 14; vy = (held.y - y) * 14; } else vy += 2600 * h;
-        const dx = x, dy = y + LONG, d = Math.hypot(dx, dy) || 1, over = d - LONG;
-        if (over > 0) { const pull = over * 620 + Math.max(0, (vx * dx + vy * dy) / d) * 26; vx -= (dx / d) * pull * h; vy -= (dy / d) * pull * h; }
-        const drag = Math.exp(-h * 1.5); vx *= drag; vy *= drag; x += vx * h; y += vy * h;
-        va += (-(a + Math.atan2(dx, Math.max(40, dy))) * 150 - va * 6) * h; a += va * h;
-      }
-      if (!held && Math.abs(vx) + Math.abs(vy) + Math.abs(va * 60) < 1.2 && Math.abs(x) < 0.5) still = true;
-      paint();
+    // where he waits when a part does without him: just outside the picture
+    scenes.forEach((s, i) => { if (!s.me) { const n = scenes[i - 1]?.me || scenes[i + 1]?.me, side = 1; s.me = { x: side * (s.rect.w / s.shot.scale / 2 + 5), z: n ? n.z : 8, turn: PI, away: true }; } });
+  }
+  function floorAt(cam, px, py) { let lo = 0.8, hi = cam.dist - 4; if (cam.project(0, 0, lo)[1] > py) return null; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (cam.project(0, 0, m)[1] < py) lo = m; else hi = m; } const a = cam.project(0, 0, lo), b = cam.project(1, 0, lo); return [(px - a[0]) / (b[0] - a[0]), lo]; }
+
+  /* ---------- things on the floor ---------- */
+
+  const boxes = new Float32Array(16 * 160), strokes = new Float32Array(12 * 4600), self = new Float32Array(STRIDE); let nb = 0, ns = 0;
+  function box(x, y, z, bw, bh, bd, c, { r = 0.04, glow = 0, yaw = 0, tilt = 0 } = {}) { const o = nb++ * 16; boxes[o] = x; boxes[o + 1] = y + bh / 2; boxes[o + 2] = z; boxes[o + 3] = yaw; boxes[o + 4] = bw / 2; boxes[o + 5] = bh / 2; boxes[o + 6] = bd / 2; boxes[o + 7] = r; boxes[o + 8] = c[0]; boxes[o + 9] = c[1]; boxes[o + 10] = c[2]; boxes[o + 11] = glow; boxes[o + 12] = tilt; }
+  function put(ax, ay, az, r, bx, by, bz, soft, c, cover, k) { if (ns >= 4600) return; const o = ns++ * 12; strokes[o] = ax; strokes[o + 1] = ay; strokes[o + 2] = az; strokes[o + 3] = r; strokes[o + 4] = bx; strokes[o + 5] = by; strokes[o + 6] = bz; strokes[o + 7] = soft; strokes[o + 8] = c[0] * k; strokes[o + 9] = c[1] * k; strokes[o + 10] = c[2] * k; strokes[o + 11] = cover * k; }
+  const shade = (x, z, rx, rz, c, k) => put(x - rx, 0.02, z - rz, 0.01, x + rx, 0.02, z + rz, -2, c, 1, k);
+  const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  const C = { white: hex("#f7f4ee"), steel: hex("#c9cedd"), ink: hex("#23202f"), glow: hex("#eaf3ff"), off: hex("#2a2d52"), green: hex("#19e08c"), amber: hex("#ffb52e"), red: hex("#ff3b52"), cream: hex("#fff7dc"), rack: hex("#3a4180"), rackOn: hex("#e8ecff") };
+
+  /* ---------- the light ----------
+     Every part has one flat colour. The next one starts where its section starts, so
+     it climbs the screen with the scroll and nothing in between is ever muddy. */
+
+  const tints = scenes.filter((s, i) => !i || s.sky !== scenes[i - 1].sky), theme = $("meta[name=theme-color]"); let from = tints[0], to = tints[0], edge = -1e4;
+  const reached = (y, soft = 24) => sat((y - edge) / soft + 0.5);
+  function light() {
+    let k = 0; for (let i = 1; i < tints.length && tints[i].top < scrollY + h; i++) k = i; to = tints[k]; from = tints[max(0, k - 1)]; edge = k ? to.top - scrollY : -1e4; S.edge = edge; S.turn = k;
+    const css = edge <= 0 ? to.sky : `linear-gradient(${from.sky} ${edge.toFixed(1)}px, ${to.sky} ${edge.toFixed(1)}px)`; if (light.css !== css) light.css = sky.style.background = lid.style.background = css;
+  }
+
+  /* ---------- the clock in the corner ---------- */
+
+  const day = $("#clockDay"), time = $("#clockTime"), links = $$(".bar__nav a").filter((a) => $(a.hash) || a.remove()); let shown = "";       // a part that is not on the page leaves the menu too
+  function clock(i, f, cur) {
+    const a = scenes[i], b = scenes[min(i + 1, scenes.length - 1)], m = round(mix(a.time, b.time, f)), old = cur.name === "jobs", d = old ? "Before that" : m >= 1440 ? "The day after" : "Launch day", t = old ? acts.jobs.year : `${String(floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    if (shown === d + t) return; shown = d + t; day.textContent = d; time.textContent = t;
+  }
+
+  /* ---------- the pointer ---------- */
+
+  const P = S.pointer; P.idle = 99; const UI = "a, button, input, select, textarea, label, form, .card, .bar";
+  addEventListener("pointermove", (e) => { P.x = e.clientX; P.y = e.clientY; P.on = true; P.idle = 0; P.ui = !!e.target.closest?.(UI); }, { passive: true });
+  addEventListener("pointerdown", (e) => { P.x = e.clientX; P.y = e.clientY; P.on = true; P.idle = 0; P.ui = !!e.target.closest?.(UI); }, { passive: true });
+  document.addEventListener("pointerleave", () => { P.on = false; }); addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") setTimeout(() => { P.on = false; }, 900); }); addEventListener("pointercancel", () => { P.on = false; });
+  document.addEventListener("click", (e) => { if (!R || e.target.closest(UI)) return; const c = scenes[now_], i = Crowd.nearest(e.clientX, e.clientY, 0.95); if (abs(me.sx - e.clientX) < me.size * 0.5 && abs(me.sy - e.clientY) < me.size) { me.hello = S.t + 1.8; return; } if (i >= 0 && !c.act.tap?.(i)) Crowd.push(e.clientX, e.clientY); });
+
+  /* ---------- one frame ---------- */
+
+  const me = { x: 0, z: 0, yaw: PI, stride: 0, step: 0, hello: 0, wave: 0, sx: -999, sy: 0, size: 0, look: 0 }; let pos = -1, now_ = -1, last = 0, t = 0, slow = 0, count = 0; const tones = new Float32Array(54);
+  const target = () => { const y = scrollY; let k = 0; for (let i = 1; i < scenes.length; i++) { const f = sat((y + vh * 0.86 - scenes[i].top) / (vh * 0.72)); if (f <= 0) break; k = i - 1 + f; if (f < 1) break; } return k; };
+  function frame(ms) {
+    requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const real = (ms - last) / 1000 || 0.016, dt = min(0.05, max(0.001, real)); last = ms; t += dt; P.idle += dt;
+    // Too slow for this machine? Draw fewer pixels.
+    if (++count > 50) { slow = real > 0.026 ? slow + 1 : max(0, slow - 0.5); if (slow > 40 && cap > 0.8) { cap = max(0.8, min(cap, devicePixelRatio || 1) * 0.8); slow = 0; count = 0; measure(); } }
+    const goal = target(); pos = pos < 0 || still.matches ? goal : pos + (goal - pos) * (1 - exp(-dt * 8)); if (abs(goal - pos) < 0.0005) pos = goal;
+    const i = min(scenes.length - 1, floor(pos)), f = pos - i, e = smooth(0, 1, f), a = scenes[i], b = scenes[min(i + 1, scenes.length - 1)], cur = round(pos), c = scenes[cur];
+    S.a = a.f; S.b = b.f; S.w = f; light(); S.nat = mix(a.nat, b.nat, e); S.fade = [mix(a.fade[0], b.fade[0], e), mix(a.fade[1], b.fade[1], e)]; S.t = t;
+    if (cur !== now_) { if (now_ >= 0) scenes[now_].act.leave(); board.clear(); S.look = null; now_ = cur; V.cols = c.across; V.rows = c.rows; V.mid = c.mid; c.act.enter(); root.dataset.scene = c.name; theme.content = c.sky; const here = links.filter((l) => l.y <= c.top + 2).pop(); links.forEach((l) => l.toggleAttribute("aria-current", l === here)); }
+    over.classList.toggle("is-away", min(f, 1 - f) > 0.1);                                           // labels belong to one part only
+    // on tall screens they run down into the gap between two parts, and back up with the next one
+    const drop = narrow.matches && a.lid && b.lid ? sin(e * PI) * vh * 0.2 : 0;
+    const lh = `${round(mix(a.lid, b.lid, e) + drop)}px`; if (lid.style.height !== lh) lid.style.height = lh; clock(i, f, c);
+    // the camera glides from one part's picture to the next
+    const A = a.shot, B = b.shot, m = (x, y) => mix(x, y, e), cam = camera({ w, h, at: A.at.map((v, k) => m(v, B.at[k])), on: A.on.map((v, k) => m(v, B.on[k]) + k * drop), scale: exp(m(Math.log(A.scale), Math.log(B.scale))), yaw: m(A.yaw, B.yaw) + (still.matches ? 0 : sin(t * 0.17) * 0.008), pitch: m(A.pitch, B.pitch), fov: m(A.fov, B.fov) });
+    if (P.ui) P.on = false; P.peek = c.name !== "load";
+    engineer(dt, a, b, f, e, cam); const L = acts.load?.line, HL = acts.hero?.line, heroK = a.name === "hero" ? 1 - smooth(0.05, 0.5, f) : 0, loadK = (a.name === "load" ? 1 - smooth(0.1, 0.6, f) : 0) + (b.name === "load" ? smooth(0.4, 0.95, f) : 0);
+    floorPlan(c, cam, HL, L); c.act.step(dt); board.step(); const n = Crowd.step(dt, t, cam, { w, h });
+    if (!R) return;
+    nb = ns = 0; props(a, b, e, heroK, loadK, cam); halo(); if (heroK > 0) HL.draw(put, { wait: C.cream, go: C.white, done: C.green, lost: C.red }, dotSize(cam)); if (loadK > 0) L.draw(put, { wait: C.amber, go: C.white, done: C.green, lost: C.red }, dotSize(cam));
+    tones.set(from.tones, 0); tones.set(to.tones, 27); const dark = (s) => (s.name === "load" || s.name === "jobs" ? 1 : 0), night = mix(dark(from), dark(to), reached(mix(a.rect.y + a.rect.h / 2, b.rect.y + b.rect.h / 2, e), vh * 0.6));
+    // where the crowd has something to say in true colours, it stands in the shade and only the letters shine
+    const hush = 1 - 0.5 * mix(a.name === "contact" ? 1 : 0, b.name === "contact" ? 1 : 0, e), lamp = [1.07 - night * 0.6, 1.0 - night * 0.55, 0.93 - night * 0.3], air = [mix(0.6, 0.3, night), mix(0.56, 0.32, night), mix(0.64, 0.62, night)];
+    R.draw({ vp: cam.vp, eye: cam.eye, time: t, calm: still.matches, tones, bg: [from.rgb, to.rgb], edge: (h - edge) * dpr, lamp, air, key: lamp.map((v) => v * hush), sky: air.map((v) => v * hush), sun: [-0.42, 0.64, 0.64], folk: Crowd.folk, count: n, runs: Crowd.runs, close: cam.project(0, 5, -4)[2] * dpr > 112, self: me.size > 0 ? self : null, boxes, boxCount: nb, strokes, strokeCount: ns });
+    root.classList.toggle("is-over", P.on && !P.ui && Crowd.nearest(P.x, P.y, 0.8) >= 0);
+  }
+  const dotSize = (cam) => 3.1 / cam.project(0, 0, 4)[2] * (narrow.matches ? 0.8 : 1);
+
+  /* ---------- the engineer ---------- */
+
+  function engineer(dt, a, b, f, e, cam) {
+    const x = mix(a.me.x, b.me.x, e), z = mix(a.me.z, b.me.z, e), vx = (x - me.x) / dt, vz = (z - me.z) / dt, v = min(9, hypot(vx, vz)); if (hypot(x - me.x, z - me.z) > 12) { me.x = x; me.z = z; }
+    const going = sat(v / 1.4) * (still.matches ? 0 : 1), rest = f < 0.5 ? a.me.turn : b.me.turn; me.x = x; me.z = z; me.step += v * dt * 3.4; me.stride += (going * 0.85 - me.stride) * (1 - exp(-dt * 10));
+    const [sx, sy, ss] = cam.project(x, 0.85 * me.k, z); me.sx = sx; me.sy = sy; me.size = sx < -200 || sx > w + 200 ? 0 : ss * 1.7 * me.k; const near = P.on && !P.ui && hypot(P.x - sx, P.y - sy) < max(70, ss * 1.1), hello = near || me.hello > S.t || (scenes[now_]?.name === "contact" && S.t % 9 < 1.8);
+    let want = going > 0.3 ? atan2(vx, vz) : hello ? 0 : rest, d = ((want - me.yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; me.yaw += d * (1 - exp(-dt * 9)); me.wave += ((hello && going < 0.3 ? 1 : 0) - me.wave) * (1 - exp(-dt * 9)); const busy = acts.hero?.running && f < 0.5;
+    self.set([x, 0, z, me.yaw, 0, 0, 1, me.wave, 0, 0, 0, 0, hello ? sat((P.x - sx) / 300) * 0.4 : sin(t * 0.6) * 0.12, hello ? 0 : 0.26 + (busy ? sin(t * 22) * 0.02 : 0), 1, scenes[now_]?.name === "hero" && !acts.hero.running && S.t < Crowd.until.cheer[0] ? 1 : 0, 2, 0, 0, 96, 1, 0, reached(sy), -1, me.step, 1.08 * me.k, me.stride > 0.04 ? me.stride : 0, 0]);
+  }
+
+  /* ---------- where requests wait and who takes them ---------- */
+
+  const rack = { step: 3, size: 1, z: 7, x: [] };
+  function floorPlan(c, cam, HL, L) {
+    if (c.name === "hero") { const s = c.me, q = me.k, per = narrow.matches ? 62 : 112, gx = narrow.matches ? 0.3 : 0.32, gz = narrow.matches ? 0.34 : 0.4, x0 = s.x - 1.5 * q; HL.place = { slot: (n) => { const r = floor(n / per), k = n - r * per; return [x0 - (r % 2 ? per - 1 - k : k) * gx, 0.14, c.queue - r * min(gz, (c.queue - 1.2) / 10)]; }, door: () => [s.x, 1.05 * q, s.z - 0.8 * q] }; }
+    if (c.name === "load") {
+      const unit = narrow.matches ? c.rect.w / c.cam.project(0, 0, 9.5)[2] / 8.5 : 3.1, big = narrow.matches ? unit * 0.52 : 1; rack.step = unit; rack.size = big; rack.z = narrow.matches ? 9.5 : 8.4; rack.x = L.servers.map((_, k) => (k - 3.5) * unit); const per = narrow.matches ? 66 : 108, gx = narrow.matches ? 0.36 : 0.35, gz = narrow.matches ? 0.36 : 0.44, z0 = rack.z - 1.4 * big - 0.9;
+      L.place = { slot: (n) => { const r = floor(n / per), k = n - r * per, q = (r % 2 ? per - 1 - k : k) - (per - 1) / 2; return [q * gx, 0.14, z0 - r * gz]; }, door: (s) => [rack.x[s.i], 1.2 * big, rack.z] };
+      const pin = c.el.firstElementChild.nextElementSibling.getBoundingClientRect(); L.servers.forEach((s, k) => { const [x, y, u] = cam.project(rack.x[k], 1.0 * big, rack.z), el = acts.load.buttons[k]; el.style.transform = `translate(${(x - pin.left).toFixed(1)}px, ${(y - pin.top).toFixed(1)}px) translate(-50%, -50%)`; el.style.width = `${max(34, u * big * 2.1).toFixed(0)}px`; el.style.height = `${max(44, u * big * 2.5).toFixed(0)}px`; });
     }
-    card.addEventListener("pointerdown", (e) => { card.setPointerCapture(e.pointerId); held = { px: e.clientX - x, py: e.clientY - y, x, y }; still = calm.matches; });
-    card.addEventListener("pointermove", (e) => { if (held) { held.x = clamp(e.clientX - held.px, -260, 160); held.y = clamp(e.clientY - held.py, -120, 150); } });
-    for (const type of ["pointerup", "pointercancel"]) card.addEventListener(type, () => { held = null; });
-    paint();
-    return { step, nudge(v) { if (!calm.matches) { vx += v; still = false; } }, drop() { if (!hung && !calm.matches) { hung = true; y = -300; vx = 170; a = 0.5; still = false; paint(); } } };
-  })();
+  }
 
-  /* ---------- the camera ---------- */
-
-  const WORD = { x: -42, wide: 182 };                             // the five buildings, seen from the street
-  const HEIGHT = [3.5, 10.5, 12, 12.5, 9.5, 14, 8.5, 8.5, 8.5];     // how steeply each floor is looked down upon, in degrees
-  function stationOf(k) {
-    const wide = vw / vh;
-    if (small.matches) {
-      const fov = 46 * RAD;    // a wide lens on a narrow screen, so the word still has depth
-      if (!k && wide > 1.2) return { x: WORD.x - 4, y: 24, az: -26 * RAD, el: 5 * RAD, dist: 162 / (0.39 * 2 * Math.tan(fov / 2) * wide), sx: 0.53, sy: 0.04, fov };    // on its side: words left, building right
-      if (!k) { const room = words - 64, tall = 0.44 * vw; return { x: WORD.x - 7, y: 22, az: -33 * RAD, el: 5 * RAD, dist: (158 / (0.93 * 2 * Math.tan(fov / 2) * wide)) * Math.max(1, tall / room), sx: 0, sy: 1 - (2 * (64 + room * 0.47)) / vh, fov }; }    // between the top bar and the words
-      return { x: 0.3, y: (LAST - k) * 6.2 + 2.6, az: 24 * RAD, el: (HEIGHT[k] + 1.5) * RAD, dist: clamp(17 / (1.16 * SPREAD * wide), 40, 92), sx: 0, sy: 0.17, fov: FOV };
+  function props(a, b, e, heroK, loadK, cam) {
+    let glow = 0; const at = (x, y, z) => { glow = reached(cam.project(x, y, z)[1]); }, tone = (j) => { const p = from.tones, q = to.tones, o = j * 3; return blend([p[o], p[o + 1], p[o + 2]], [q[o], q[o + 1], q[o + 2]], glow); };
+    // the rail in front of the first row
+    const hw = mix(a.f.cols, b.f.cols, e) * W / 2 + 0.2; at(0, 0.3, 0.72); box(0, -0.02, 0.72, hw * 2, 0.62, 0.16, blend(tone(0), tone(1), 0.3), { r: 0.05, glow: 1 }); box(0, 0.58, 0.74, hw * 2, 0.09, 0.24, blend(tone(0), tone(1), 0.85), { r: 0.045, glow: 1 }); shade(0, 1.5, hw * 1.25, 1.1, tone(0), 0.32);
+    at(me.x, 0, me.z); if (me.size) shade(me.x, me.z + 0.04, 0.5 * me.k, 0.34 * me.k, blend(tone(0), [0, 0, 0], 0.3), 0.5);
+    if (heroK > 0.01) {
+      const s = scenes[0].me, q = me.k * heroK, y = (v) => v * q, z = s.z - 0.72 * q, on = blend(C.glow, C.green, acts.hero.running ? 0.6 : 0); shade(s.x, z, 1.15 * q, 0.6 * q, blend(tone(0), [0, 0, 0], 0.3), 0.45 * heroK);
+      box(s.x, y(0.66), z, 1.5 * q, 0.06 * q, 0.66 * q, C.white, { r: 0.03 }); for (const p of [-0.66, 0.66]) box(s.x + p * q, 0, z, 0.06 * q, y(0.66), 0.5 * q, C.steel, { r: 0.02 });
+      box(s.x, y(0.72), z + 0.02, 0.5 * q, 0.03 * q, 0.32 * q, C.steel, { r: 0.014 }); box(s.x, y(0.74), z - 0.2 * q, 0.52 * q, y(0.36), 0.03 * q, C.ink, { r: 0.014, tilt: -0.2 }); box(s.x, y(0.76), z - 0.18 * q, 0.47 * q, y(0.31), 0.02 * q, on, { r: 0.01, glow: 1, tilt: -0.2 }); box(s.x + 0.52 * q, y(0.72), z, 0.1 * q, y(0.13), 0.1 * q, C.red, { r: 0.04 });
+      put(s.x, y(0.95), z - 0.1, 1.3 * q, s.x, y(0.95), z - 0.1, 2, on, 0, 0.22 * heroK);
     }
-    if (!k) { const dist = Math.max(230, WORD.wide / (0.86 * SPREAD * wide)), scale = vh / (SPREAD * dist); return { x: WORD.x, y: 19, az: -16 * RAD, el: 3.5 * RAD, dist, sx: 0, sy: clamp(1 - (2 * (132 + 30.6 * scale)) / vh, 0.02, 0.36), fov: FOV }; }    // roofs just under the top bar
-    return { x: 0, y: (LAST - k) * 6.2 + 2.7, az: 28 * RAD, el: HEIGHT[k] * RAD, dist: clamp(17.8 / (0.535 * SPREAD * wide), 38, 74), sx: 0.4, sy: 0, fov: FOV };
-  }
-  function cameraAt(p) {
-    const k = Math.min(LAST - 1, Math.floor(p)), u = p - k, a = stationOf(k), b = stationOf(k + 1), c = {};
-    c.dist = Math.exp(mix(Math.log(a.dist), Math.log(b.dist), u));
-    const slide = Math.abs(a.dist - b.dist) > 1 ? (a.dist - c.dist) / (a.dist - b.dist) : u;    // fly in a straight line
-    for (const key of ["x", "y"]) c[key] = mix(a[key], b[key], slide);
-    for (const key of ["az", "el", "sx", "sy", "fov"]) c[key] = mix(a[key], b[key], u);
-    return { ...c, z: 0, haze: Math.exp(mix(Math.log(k ? a.dist * 1.4 + 30 : a.dist * 1.12), Math.log(b.dist * 1.4 + 30), u)) };
-  }
-
-  const engine = Engine.create(canvas); let floorsReady = false, view = null;
-  const pointer = { x: 0, y: 0, on: false, sx: 0, sy: 0 }, lean = { x: 0, y: 0, team: 2, zoom: 1 };
-  let budget = small.matches ? 1.5e6 : 2.7e6, slow = 0, frames = 0, born = now();
-  function fit() { if (!engine) return; const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 2, Math.sqrt(budget / (w * h))); engine.resize(Math.round(w * k), Math.round(h * k)); }
-
-  const SUN = [[-0.42, 0.35, -0.72], [-0.5, 0.62, 0.6]].map((v) => v.map((n) => n / Math.hypot(...v)));
-  const join = (a, b) => { const c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
-  const open = (k) => 1 - smooth(0.25, 0.6, Math.abs(pos - k));
-  function draw(t, dt) {
-    const cam = cameraAt(pos), low = clamp(pos), still = calm.matches ? 1 : clamp((t - born) / 2.8), settle = (1 - still) ** 3, at = Math.round(pos), read = at ? (reading(at) - 0.5) * smooth(0.5, 0, Math.abs(pos - at)) : 0;
-    const asking = t - stage.lab.at; lean.zoom += ((at === 2 && asking > 0.2 && asking < 4.6 ? 0.92 : 1) - lean.zoom) * near(dt, 2.2);
-    lean.team += (stage.people.team - lean.team) * near(dt, 3); const people = Math.max(0, 1 - Math.abs(pos - 6));
-    cam.az += lean.x * mix(5, 3.4, low) * RAD - settle * 13 * RAD - read * 9 * RAD + (calm.matches ? 0 : Math.sin(t * 0.21) * 0.7 * RAD) + (2 - lean.team) * 1.9 * RAD * people;
-    cam.el = Math.max(0.6 * RAD, cam.el + lean.y * mix(1.2, 2.2, low) * RAD); cam.x += (lean.team * 0.2 - 0.1) * people; cam.dist *= (1 + settle * 0.3) * lean.zoom;
-    view = Engine.camera(cam, canvas.clientWidth / canvas.clientHeight);
-
-    const lights = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => { const L = Floors.ALL[f].light, o = floorsReady ? open(LAST - f) : 0; stage.open[f] = o; return [0, 1, 2].map((i) => mix(L.night[i], L.day[i], day) * (0.15 + 0.85 * o)).concat(o); });
-    const seen = lights.map((l, f) => (l[3] > 0 ? f : -1)).filter((f) => f >= 0), see = seen.length ? [seen[0], seen[seen.length - 1]] : [0, -1];
-    stage.lift = (LAST - clamp(pos, 1, LAST)) * 6.2; const settled = pos > 0.97 && Math.abs(pos - at) < 0.02; stage.doors += ((settled ? 1 : 0) - stage.doors) * (calm.matches ? 1 : near(dt, settled ? 2.6 : 9));
-
-    const where = pointer.on && pos < 0.4 ? windowAt(pointer.x, pointer.y) : null;
-    engine.setGrid(Building.lights.step(dt, where, 3.2)); if (see[0] <= 3 && see[1] >= 3) engine.setChart(Ops.line);
-    const inside = seen.length ? Floors.play(see[0], see[1], t, dt) : null, street = pos < 1 ? Building.street(t) : null, both = (key) => (inside && street ? inside[key].map((a, i) => join(a, street[key][i])) : (inside || street)[key]);
-    const sun = SUN[0].map((v, i) => mix(v, SUN[1][i], day)), l = Math.hypot(...sun);
-    engine.draw({ cam: view, time: t, day, sun: sun.map((v) => v / l), apart: smooth(0.3, 0.92, pos), haze: cam.haze, floors: lights, live: both("live"), liveSee: both("liveSee"), glows: inside?.glows ?? [], bloom: mix(0.2, 0.06, day), see, ground: pos < 0.96 || pos > 6.02 });
-  }
-
-  /* ---------- pointing at the building ---------- */
-
-  // the spot under the pointer on an upright plane that faces the street
-  function hit(z, px = pointer.x, py = pointer.y) {
-    if (!view) return null; const nx = (px / canvas.clientWidth) * 2 - 1, ny = 1 - (py / canvas.clientHeight) * 2, m = view.ivp;
-    const un = (d) => { const w = m[3] * nx + m[7] * ny + m[11] * d + m[15]; return [0, 1, 2].map((i) => (m[i] * nx + m[4 + i] * ny + m[8 + i] * d + m[12 + i]) / w); };
-    const a = un(-1), b = un(1), k = (z - a[2]) / (b[2] - a[2]); return k > 0 && k < 1 ? [mix(a[0], b[0], k), mix(a[1], b[1], k)] : null;
-  }
-  function windowAt(px, py) { const p = hit(5.84, px, py); return p && { x: (p[0] - Engine.GRID.x0) / Engine.CELL.w, y: Engine.GRID.rows - p[1] / Engine.CELL.h }; }
-  // what can be pressed on this floor → a function, or nothing
-  function target(px, py) {
-    const k = Math.round(pos); if (!engine || Math.abs(pos - k) > 0.08) return null; const y0 = (LAST - k) * 6.2; let p;
-    if (k === 5 && (p = hit(3.66, px, py))) { const pod = Ops.pods.find((q) => Math.abs(Ops.home(q)[0] - p[0]) < 0.62 && p[1] - y0 > -0.1 && p[1] - y0 < 2.3); if (pod) return () => demos.drill.flip(pod.i); }
-    if (k === 7 && (p = hit(-0.86, px, py))) { const i = UNITS.findIndex((u) => Math.abs(u.x - p[0]) < 1.6 && Math.abs(u.y - (p[1] - y0)) < 0.21); if (i >= 0) return () => demos.racks.pickUnit(i); }
-    if (k === 3 && (p = hit(-0.86, px, py))) { const i = SUITES.findIndex((s) => Math.abs(s.x - p[0]) < 1.72 && p[1] - y0 > 0 && p[1] - y0 < 4.1); if (i >= 0) return () => demos.bank.pick(i); }
-    return null;
-  }
-  function press(px, py) { if (engine && pos < 0.4) { const w = windowAt(px, py); if (w) Building.lights.wave(w.x, w.y); } else target(px, py)?.(); }
-  const page = (el) => !!el.closest(".floor__in, .hero a, .lift, .bar, .foot");
-  addEventListener("pointermove", (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = e.pointerType !== "touch" || e.buttons > 0; pointer.sx = clamp((e.clientX / vw) * 2 - 1, -1, 1); pointer.sy = clamp((e.clientY / innerHeight) * 2 - 1, -1, 1); if (hovers.matches) document.body.style.cursor = !page(e.target) && target(e.clientX, e.clientY) ? "pointer" : ""; }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => { pointer.on = false; });
-  document.addEventListener("click", (e) => { if (!page(e.target)) press(e.clientX, e.clientY); });
-
-  /* ---------- every frame ---------- */
-
-  let last = now(), loop = 0, stirring = 0;
-  function frame() {
-    loop = 0; if (document.hidden) return; const t = now(), gap = t - last, dt = Math.min(0.05, gap); last = t;
-    goal = locate(scrollY); reveal(); const before = pos; pos = calm.matches ? Math.round(goal) : Math.abs(goal - pos) < 0.0004 ? goal : pos + (goal - pos) * near(dt, 6.5);
-    const want = root.dataset.shift === "day" ? 1 : 0; day = calm.matches ? want : Math.abs(want - day) < 0.002 ? want : day + clamp(want - day, -dt / 1.1, dt / 1.1);
-    arriveAt(Math.round(pos)); drawLed(KEYS[here], calm.matches || Math.abs(pos - before) < 0.0012 ? 0 : Math.sign(pos - before), t);
-    root.style.setProperty("--scrim", smooth(0.35, 0.95, pos).toFixed(3)); root.style.setProperty("--roof", clamp(scrollY / 120).toFixed(3)); root.style.setProperty("--away", smooth(0.04, 0.4, scrollY / vh).toFixed(3)); if (Math.abs(pos - 6) < 1) readJobs();
-    if (Math.abs(pos - 5) < 0.95) demos.drill.step(dt); pass.step(dt);
-    if (engine) {
-      const k = hovers.matches && !calm.matches ? near(dt, 3) : 0; lean.x += (pointer.sx - lean.x) * k; lean.y += (pointer.sy - lean.y) * k;
-      // on a phone the page covers the building while it is being read: no need to draw then
-      const s = stops[here]; lift.classList.toggle("is-quiet", small.matches && here > 0 && scrollY > s.top + vh * 0.2 && Math.abs(goal - here) < 0.01);
-      const covered = small.matches && here && scrollY > s.top + vh * 0.64 && scrollY + vh < (stops[here + 1]?.top ?? Infinity);
-      if (!covered) draw(t, dt); if (!covered && ++frames > 30 && gap < 0.2) { slow = mix(slow, Math.min(gap, 0.05), 0.04); if (slow > 0.024 && budget > 6e5) { budget *= 0.78; slow = 0.016; frames = 0; fit(); } }
+    if (loadK > 0.01) for (const s of acts.load.line.servers) {
+      const x = rack.x[s.i], q = rack.size * loadK, up = s.on && !s.boot, k = 1, c = !s.on ? C.off : s.boot ? C.amber : s.busy ? C.green : C.glow; if (x == null) continue; shade(x, rack.z + 0.1, 0.95 * q, 0.6 * q, [0, 0, 0], 0.6 * k);
+      box(x, 0, rack.z, 1.5 * q, (s.on ? 1.95 : 1.8) * q * k, 0.95 * q, s.on ? C.rackOn : C.rack, { r: 0.12 * q, glow: s.on ? 0.25 : 0 }); for (let j = 0; j < 5; j++) { const hot = up && (j < Math.ceil(s.busy / 2) || (s.heat > 0 && j === floor(t * 14 + s.i) % 5)); box(x, (0.3 + j * 0.3) * q * k, rack.z + 0.47 * q, 1.08 * q, 0.15 * q * k, 0.05 * q, hot ? C.green : s.boot && floor(t * 12) % 2 ? C.amber : s.on ? blend(C.glow, C.rack, 0.45) : C.off, { r: 0.03 * q, glow: 1 }); }
+      if (s.on) put(x, 0.9 * q, rack.z + 0.5, 1.9 * q, x, 0.9 * q, rack.z + 0.5, 2, c, 0, (0.13 + (s.busy ? 0.12 : 0)) * loadK);
     }
-    if (!calm.matches || t < stirring) loop = requestAnimationFrame(frame);
   }
-  // Someone who prefers less motion gets still pictures: one per floor, and a fresh one when something changes
-  function wake() { stirring = now() + 0.6; if (!loop) { last = now(); loop = requestAnimationFrame(frame); } }
-  setInterval(() => { if (document.hidden || (engine && !calm.matches)) return; if (here === 4 && calm.matches) Floors.gates.step(0.25); if (here === 4 && !engine) Floors.gates.step(0.05); if (here === 5) { demos.drill.step(0.25); wake(); } }, 250);
+  // Every lit phone throws a little light around it
+  function halo() { const N = Crowd.N, o = Crowd.now, X = Crowd.screen; for (let i = 0; i < N; i++) { const g = o.glow[i] * o.lift[i]; if (g < 0.04 || X.y[i] < -80 || X.y[i] > h + 80 || X.x[i] < -80 || X.x[i] > w + 80) continue; const p = Crowd.hand(i), k = g * 0.26; put(p[0], p[1], p[2] + 0.12, 1.2, p[0], p[1], p[2] + 0.12, 2, [o.r[i], o.g[i], o.b[i]], 0, k); } }
 
-  addEventListener("scroll", wake, { passive: true });
-  document.addEventListener("visibilitychange", wake); calm.addEventListener("change", wake);
-  document.addEventListener("click", wake); document.addEventListener("input", wake);
-  new ResizeObserver(() => { measure(); fit(); wake(); }).observe($("#main")); addEventListener("resize", () => { measure(); fit(); wake(); });
+  /* ---------- go ---------- */
 
-  /* ---------- opening time ---------- */
-
-  $("#year").textContent = new Date().getFullYear(); writePass(); tellTime(); setInterval(tellTime, 20000);
-  measure(); pos = goal = locate(scrollY); setShift(root.dataset.shift);
-  if (!engine) { root.classList.add("no-gl"); return; }
-  canvas.addEventListener("webglcontextlost", () => root.classList.add("no-gl"));
-  Building.outside(engine); fit(); born = now(); if (calm.matches) Building.lights.skip(); root.classList.add("has-gl"); wake();
-  // the signs inside are painted with the page's own typeface, so wait for it, but not for ever
-  Promise.race([Promise.all(["800 40px", "650 40px"].map((f) => document.fonts.load(`${f} "HQ Sans"`))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => { Floors.build(engine); floorsReady = true; wake(); });
+  let late = 0; const again = () => { clearTimeout(late); late = setTimeout(() => { measure(); const c = scenes[now_]; if (c) { board.clear(); V.cols = c.across; V.rows = c.rows; V.mid = c.mid; c.act.leave(); c.act.enter(); } }, 120); };
+  measure(); addEventListener("resize", () => { measure(); again(); }); document.fonts?.ready.then(measure); new ResizeObserver(() => measure()).observe($("#main"));
+  if (R) canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); root.classList.add("no-gl"); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
+  if (R) requestAnimationFrame((ms) => { last = ms; frame(ms); root.classList.add("is-ready"); }); else { clock(0, 0, scenes[0]); }
+  window.Day = { scenes, S, me, get pos() { return pos; } };
 })();
