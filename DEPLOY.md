@@ -16,18 +16,20 @@ Each run:
    always-revalidate cache, deleting from the bucket anything you deleted locally,
 5. invalidates CloudFront so the new version is live immediately.
 
-**Uploaded:** `index.html` (all the words), `index.css` (layout and colours), `page.js` (reads the
-projects, jobs and tools from `index.html`, and searches them), `pictures.js` (the pictures Painter
-draws), `team.js` (the four agents, the hand that stands for the owner of the page, and how they
-work), `orders.js` (understands what a visitor asks for, and does it), `swarm.js` (the simulation
-with builders and reviewers), `arrows.js` (draws the arrows and the hand in WebGL), `index.js` (puts
-the page together, dragging, the form, the clock), `art/` (the link-preview image), `fonts/`,
-`MohdSakib_Resume.pdf`.
+**Uploaded:** `index.html` (all the words, and the stops of the tour), `index.css` (layout and
+colours), `page.js` (reads the projects, jobs and tools from `index.html`, and searches them),
+`pictures.js` (the pictures the beads make), `stage.js` (draws everything that is solid, in WebGL),
+`beads.js` (moves the beads), `tour.js` (turns scrolling into the flight through the click, the light
+and the time line), `race.js` (the game), `index.js` (puts the page together, the questions, the
+form), `art/` (the link-preview image), `fonts/`, `MohdSakib_Resume.pdf`.
 
 **To change, add or remove a project, a job or a tool, edit `index.html` and nothing else.** The
-comment above the projects says how; colours, layout, animation and search follow by themselves. The
-headline, the text about you and the list of things people can ask you for are plain words in the same
-file. `art/card.jpg` is a photograph of the opening, so take a new one if the headline changes.
+comment above the projects says how; colours, layout, animation, search and the race follow by
+themselves. A line with `class="next"` is for something planned: it gets a dashed outline, and the page
+never counts it as done. The headline, the text about you and the list of things people can ask you for are plain
+words in the same file, and so are the stops of the tour: a `data-ms` says when the click gets there,
+and a stop can be moved or taken out as a block. `art/card.jpg` is a photograph of the opening, so take
+a new one if the headline changes.
 
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 
@@ -185,13 +187,13 @@ switches over automatically as soon as the `AWS_ROLE_ARN` variable exists.
 | `fonts/*.woff2` | `max-age=31536000, immutable` | Never change; browsers keep them for a year |
 | everything else | `max-age=0, s-maxage=86400, must-revalidate` | Same filenames every deploy, so browsers always check for a new version (cheap 304s). CloudFront keeps a copy for a day; every deploy invalidates it. |
 
-If you ever replace a font file, give it a new name (e.g. `FunnelSans-v2.woff2`) and update
+If you ever replace a font file, give it a new name (e.g. `Archivo-v2.woff2`) and update
 `index.css` and the preload tag in `index.html`. Otherwise returning visitors keep the old font
 for up to a year.
 
-The three fonts are Funnel Display, Funnel Sans and Martian Mono (all SIL Open Font License), cut down
-to Latin letters, digits and common punctuation, with their copyright and licence notes still inside
-the files. Characters outside that set still show, in the visitor's system font.
+The font is Archivo (SIL Open Font License), one variable file with every weight from 400 to 900 and
+every width from 62 to 125, cut down to Latin letters, digits and common punctuation, with its copyright
+and licence notes still inside. Characters outside that set still show, in the visitor's system font.
 
 ## Troubleshooting
 
