@@ -65,8 +65,19 @@ button { cursor: pointer; }
 .skip { position: fixed; left: 16px; top: -80px; z-index: 60; padding: 12px 18px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 650; }
 .skip:focus { top: 14px; }
 
+/* sideways movement belongs to the room on its dial, up and down to the page. Zoomed in, all of it belongs to the page */
+html { touch-action: pan-y pinch-zoom; }
+.is-zoomed { touch-action: auto; }
+.is-gripped { user-select: none; -webkit-user-select: none; }
+.is-turning, .is-turning * { cursor: grabbing !important; }
+
 .stage { position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: -2; opacity: 0; transition: opacity .9s; }
 .has-gl .stage { opacity: 1; }
+/* a handle on the dial. It says once that a room can be turned */
+.tip { position: fixed; left: 0; top: 0; z-index: -1; display: flex; align-items: center; gap: 11px; padding: 6px 15px 7px; border-radius: 99px; transform: translate(-50%, -50%); background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 640; line-height: 1.35; white-space: nowrap; pointer-events: none; visibility: hidden; clip-path: inset(0 50% round 99px); transition: clip-path .6s var(--doors), visibility .6s; }
+.tip.is-on { visibility: visible; clip-path: inset(0 round 99px); }
+.tip::before, .tip::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 2.2px 2.2px; transform: translateX(2px) rotate(45deg); }
+.tip::after { transform: translateX(-2px) rotate(225deg); }
 /* no WebGL here: a photograph of the building instead, and the text in the middle */
 .no-gl .stage { display: none; }
 .no-gl body::after { content: ""; position: fixed; inset: 0; z-index: -2; background: url("art/night.webp") 50% 0 / cover no-repeat; opacity: calc(1 - var(--scrim, 0) * .82); }
@@ -74,7 +85,7 @@ button { cursor: pointer; }
 .no-gl .floor { margin-bottom: 10svh; }
 .no-gl .floor__in { width: min(720px, 100%); margin-inline: auto; }
 /* keeps the left column readable whatever drifts past behind it */
-body::before { content: ""; position: fixed; inset: 0 auto 0 0; width: 56vw; z-index: -1; pointer-events: none; opacity: var(--scrim, 0); background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 84%, transparent) 35%, color-mix(in srgb, var(--bg) 58%, transparent) 66%, transparent); }
+body::before { content: ""; position: fixed; inset: 0 auto 0 0; width: 56vw; z-index: -1; pointer-events: none; opacity: var(--scrim, 0); background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 84%, transparent) 35%, color-mix(in srgb, var(--bg) 68%, transparent) 66%, transparent); }
 
 /* ---------- buttons and links ---------- */
 
@@ -328,7 +339,7 @@ input[type="range"]:focus-visible { outline-offset: 0; border-radius: 12px; }
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; font-size: 16px; }
 .ways > div { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .ways dt { width: 94px; color: var(--faint); }
-.ways > div:first-child { grid-column: 1 / -1; }
+.ways > :is(:first-child, :last-child) { grid-column: 1 / -1; }
 .copy { padding: 1px 9px; border: 0; border-radius: 7px; background: var(--lit); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 14.5px; font-weight: 580; }
 
 .foot { display: flex; flex-wrap: wrap; gap: 8px 30px; padding: 0 var(--gut) 34px; font-size: 15px; }
@@ -341,6 +352,7 @@ input[type="range"]:focus-visible { outline-offset: 0; border-radius: 12px; }
 .js .floor__in > .in { opacity: 1; transform: none; }
 .js .floor__in > h2.in { clip-path: inset(-10%); }
 .js .floor__in > .panel.in { clip-path: inset(-60px round 20px); }
+.js .floor__in > .signin.in { clip-path: inset(-340px round 20px); transition-duration: 1.4s, .3s; }    /* the pass swings well outside its panel */
 .js h1, .js .hero__side > * { animation: rise 1.1s var(--out) .3s backwards; }
 .js .hero__side > p:first-child { animation-delay: .45s; }
 .js .hero__side > .row { animation-delay: .6s; }
@@ -416,7 +428,7 @@ html:not(.js) .floor, html:not(.js) .hero { min-height: 0; margin-bottom: 0; }
 @media print {
   :root, [data-shift] { --ink: #000; --soft: #222; --faint: #444; --line: #bbb; --link: #000; }
   html { background: none; }
-  .stage, .lift, .bar, .panel, .row, body::before { display: none !important; }
+  .stage, .tip, .lift, .bar, .panel, .row, body::before { display: none !important; }
   .hero, .floor { min-height: 0; margin: 0; padding: 0 0 22px; }
   .floor__in { width: auto; }
   .js .floor__in > * { opacity: 1 !important; transform: none !important; clip-path: none !important; }

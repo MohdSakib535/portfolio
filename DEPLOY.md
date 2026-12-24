@@ -18,8 +18,9 @@ Each run:
 
 **Uploaded:** `index.html`, `index.css`, `index.js` (scroll, lift, camera), `demos.js` (the
 things visitors can play with), `engine.js` (the WebGL renderer), `building.js` (the towers and
-the street), `floors.js` (what is on each floor), `art/` (the link-preview image, and two pictures
-for browsers without WebGL), `fonts/`, `MohdSakib_Resume.pdf`.
+the street), `tower.js` (how the floors turn and slide out), `floors.js` (what is on each
+floor), `art/` (the link-preview image, and two pictures for browsers without WebGL), `fonts/`,
+`MohdSakib_Resume.pdf`.
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 
 ## Deploying a specific branch
