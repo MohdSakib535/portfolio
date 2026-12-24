@@ -1,39 +1,39 @@
 <!DOCTYPE html>
-<html lang="en" data-shift="night">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mohd Sakib, backend engineer</title>
   <meta name="description" content="Portfolio of Mohd Sakib, a software engineer in New Delhi who builds scalable APIs, event-driven platforms and production GenAI features in Python." />
   <meta name="author" content="Mohd Sakib" />
-  <meta name="theme-color" content="#071032" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071032'/%3E%3Cpath d='M22 10h20v44H22z' fill='%231d2b6b'/%3E%3Cpath d='M25 14h6v6h-6zM33 14h6v6h-6zM25 24h6v6h-6zM33 34h6v6h-6zM25 44h6v6h-6zM33 44h6v6h-6z' fill='%23ffb238'/%3E%3Cpath d='M33 24h6v6h-6zM25 34h6v6h-6z' fill='%23cfe0ff'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0d'/%3E%3Ccircle cx='32' cy='17' r='11' fill='%23ff3322'/%3E%3Cg fill='%231c0503'%3E%3Cellipse cx='29' cy='17' rx='2' ry='3.6'/%3E%3Cellipse cx='37' cy='17' rx='2' ry='3.6'/%3E%3C/g%3E%3Cpath d='M23 32h18v24H23z' fill='%23f5f5f2'/%3E%3C/svg%3E" />
 
   <meta property="og:type" content="profile" />
   <meta property="og:title" content="Mohd Sakib, backend engineer" />
-  <meta property="og:description" content="A software company, floor by floor. APIs, queues, multi-tenant backends and GenAI features by Mohd Sakib, New Delhi." />
+  <meta property="og:description" content="The button is the easy part. Press the dot and follow one request through APIs, queues, multi-tenant backends and GenAI features." />
   <meta property="og:image" content="https://d1dhudon9u2vfb.cloudfront.net/art/card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="The word SAKIB built as five office towers at night, every window lit." />
+  <meta property="og:image:alt" content="The word sakib in huge white letters. The dot of the i is a glowing red ball with two eyes, and coloured marbles lie on the letters." />
   <meta property="og:locale" content="en_IN" />
   <meta property="profile:first_name" content="Mohd" />
   <meta property="profile:last_name" content="Sakib" />
   <meta name="twitter:card" content="summary_large_image" />
 
   <script>
-    // Before the first paint: say that scripts run, and pick the shift the visitor chose last time.
-    // If index.js never arrives, the page goes back to plain, readable HTML after five seconds.
+    // Say that scripts run. If index.js never arrives, the page goes back to plain, readable HTML.
     document.documentElement.classList.add("js");
     window.plain = setTimeout(() => document.documentElement.classList.remove("js"), 5000);
-    try { const s = localStorage.getItem("shift"); if (s === "day" || s === "night") document.documentElement.dataset.shift = s; } catch {}
   </script>
-  <link rel="preload" as="font" type="font/woff2" href="fonts/HQSans.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/Parkinsans.woff2" crossorigin />
   <link rel="stylesheet" href="index.css" />
-  <script src="engine.js" defer></script>
-  <script src="building.js" defer></script>
-  <script src="floors.js" defer></script>
-  <script src="demos.js" defer></script>
+  <script src="light.js" defer></script>
+  <script src="world.js" defer></script>
+  <script src="page.js" defer></script>
+  <script src="letters.js" defer></script>
+  <script src="play.js" defer></script>
   <script src="index.js" defer></script>
   <script type="application/ld+json">
     {
@@ -59,217 +59,202 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <svg width="0" height="0" class="sprite" aria-hidden="true">
-    <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3.5v12.6M4.6 10.8 10 16.2l5.4-5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
-    <symbol id="i-out" viewBox="0 0 20 20"><path d="M6 14 14 6M7.4 6H14v6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
-    <symbol id="i-file" viewBox="0 0 20 20"><path d="M10 3v9.4M5.9 8.6 10 12.7l4.1-4.1M4 16.6h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
-    <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6" fill="currentColor" /><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M15.8 4.2l-1.4 1.4M5.6 14.4l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></symbol>
-    <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.6 12.2A7.2 7.2 0 0 1 7.8 3.4a7.2 7.2 0 1 0 8.8 8.8Z" fill="currentColor" /></symbol>
+    <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3.5v12.6M4.6 10.8 10 16.2l5.4-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    <symbol id="i-out" viewBox="0 0 20 20"><path d="M6 14 14 6M7.4 6H14v6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    <symbol id="i-file" viewBox="0 0 20 20"><path d="M10 3v9.4M5.9 8.6 10 12.7l4.1-4.1M4 16.6h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    <symbol id="i-sound" viewBox="0 0 20 20"><path d="M3.4 7.6v4.8h3L10.6 16V4L6.4 7.6z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path class="wave" d="M13.2 7.2a4 4 0 0 1 0 5.6M15.4 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path class="mute" d="m13.4 8 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></symbol>
   </svg>
 
-  <canvas class="stage" id="stage" aria-hidden="true"></canvas>
+  <div class="world" aria-hidden="true"><canvas id="stage"></canvas></div>
 
-  <header class="bar">
+  <header class="bar" id="bar">
     <a class="bar__name" href="#top">Mohd Sakib</a>
     <nav class="bar__nav" aria-label="Main">
-      <a href="#lab">Work</a>
-      <a href="#operations">Systems</a>
-      <a href="#people">Experience</a>
-      <a href="#servers">Stack</a>
-      <a href="#lobby">Contact</a>
+      <a href="#work">Work</a>
+      <a href="#drill">Systems</a>
+      <a href="#jobs">Experience</a>
+      <a href="#stack">Stack</a>
+      <a href="#contact">Contact</a>
     </nav>
-    <button class="shift" id="shift" type="button" role="switch" aria-checked="false">
-      <span class="shift__track" aria-hidden="true"><svg class="ico"><use href="#i-moon" /></svg><svg class="ico"><use href="#i-sun" /></svg><i></i></span>
-      <span class="shift__text">Day shift</span>
-    </button>
+    <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg class="ico" aria-hidden="true"><use href="#i-sound" /></svg></button>
     <a class="btn btn--small" href="MohdSakib_Resume.pdf" download>Résumé <svg class="ico" aria-hidden="true"><use href="#i-file" /></svg></a>
   </header>
 
-  <!-- The lift: the way around the building -->
-  <nav class="lift" id="lift" aria-label="Floors">
-    <p class="lift__led"><canvas id="led" width="112" height="72" aria-hidden="true"></canvas><span class="sr" id="ledText">Outside</span></p>
-    <ol class="lift__keys">
-      <li><a href="#top" data-stop="0"><b>R</b><span>Roof</span></a></li>
-      <li><a href="#studio" data-stop="1"><b>7</b><span>Studio</span></a></li>
-      <li><a href="#lab" data-stop="2"><b>6</b><span>AI lab</span></a></li>
-      <li><a href="#tenants" data-stop="3"><b>5</b><span>Tenants</span></a></li>
-      <li><a href="#gates" data-stop="4"><b>4</b><span>Gates</span></a></li>
-      <li><a href="#operations" data-stop="5"><b>3</b><span>Operations</span></a></li>
-      <li><a href="#people" data-stop="6"><b>2</b><span>People</span></a></li>
-      <li><a href="#servers" data-stop="7"><b>1</b><span>Server room</span></a></li>
-      <li><a href="#lobby" data-stop="8"><b>G</b><span>Lobby</span></a></li>
-    </ol>
-    <button class="lift__open" id="liftOpen" type="button" aria-expanded="false" aria-controls="lift"><span id="liftName">Floors</span></button>
-  </nav>
+  <button class="dot" id="dot" type="button" aria-label="Press the dot"><i><b class="eye"></b><b class="eye"></b><b class="mouth"></b></i></button>
+  <p class="pill" id="pill" aria-hidden="true"></p>
 
   <main id="main">
-    <!-- Outside -->
-    <section class="hero" id="top" data-stop="0" aria-labelledby="hero-h">
-      <div class="hero__in">
-        <h1 id="hero-h">Mohd Sakib builds the floors users never see.</h1>
-        <div class="hero__side">
-          <p>
-            Backend engineer in New Delhi, now at StatusNeo. About five years of production APIs,
-            event-driven pipelines and GenAI features, mostly in Python with FastAPI, Django, Kafka and LangChain.
-          </p>
+    <!-- The button -->
+    <section class="hero" id="top" aria-labelledby="hero-h">
+      <div class="word" id="word" aria-hidden="true">sa&#8203;kıb</div>
+      <p class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 64 44"><path d="M4 38C22 38 40 30 52 10M41 13l12-5 3 13" /></svg><span>Press the dot</span></p>
+      <div class="hero__text">
+        <h1 id="hero-h" data-solid data-ledge=".9">The button is the easy part.</h1>
+        <div>
+          <p class="lead">I’m Mohd Sakib, a backend engineer in New Delhi. I build what happens after you press it.</p>
           <p class="row">
-            <a class="btn" href="#studio">Take the lift down <svg class="ico" aria-hidden="true"><use href="#i-down" /></svg></a>
-            <a class="btn btn--ghost" href="#lobby">Get in touch</a>
+            <a class="btn" href="#contact" data-solid="pill">Get in touch</a>
+            <a class="btn btn--ghost" href="#work" data-solid="pill">See the work</a>
           </p>
         </div>
       </div>
     </section>
 
-    <!-- 7 -->
-    <section class="floor" id="studio" data-stop="1" aria-labelledby="studio-h">
-      <div class="floor__in">
-        <h2 id="studio-h">Behind every screen, someone built the rest</h2>
-        <p class="lead">
-          That is my part. I have shipped survey platforms on Kafka, multi-tenant APIs, a property CRM
-          and freight software, and I care most about how they behave on their worst day.
-        </p>
-        <p>
-          Clear service boundaries, slow work moved off the request, and data kept where it belongs.
-          I joined StatusNeo in September 2026, and I still take on selected freelance projects.
-        </p>
-        <h3>What I can take on</h3>
-        <ul class="ticks">
-          <li>Scalable APIs for business-critical products</li>
-          <li>Secure multi-tenant backends with role-based access</li>
-          <li>LLM features for summaries and retrieval</li>
-          <li>Reliable data layers on PostgreSQL, MongoDB and Redis</li>
-          <li>Docker, CI/CD and delivery on AWS or Azure</li>
-        </ul>
+    <!-- What happens after it -->
+    <section class="about" id="about" aria-label="About">
+      <div class="about__say">
+        <div class="about__pin" id="pin">
+          <p class="say" id="say">I have shipped survey platforms on Kafka, multi-tenant APIs, a property CRM and freight software, and I care most about how they behave on their worst day.</p>
+        </div>
+      </div>
+      <div class="about__rest">
+        <div>
+          <h2 id="about-h" data-solid data-ledge=".86">About five years behind the button</h2>
+          <p class="lead">Production APIs, event-driven pipelines and GenAI features, mostly in Python with FastAPI, Django, Kafka and LangChain.</p>
+          <p>Clear service boundaries, slow work moved off the request, and data kept where it belongs. I joined StatusNeo in September 2026, and I still take on selected freelance projects.</p>
+        </div>
+        <div class="card" id="canDo" data-solid="card" data-ledge=".84">
+          <h3>What I can take on</h3>
+          <ul class="ticks">
+            <li>Scalable APIs for business-critical products</li>
+            <li>Secure multi-tenant backends with role-based access</li>
+            <li>LLM features for summaries and retrieval</li>
+            <li>Reliable data layers on PostgreSQL, MongoDB and Redis</li>
+            <li>Docker, CI/CD and delivery on AWS or Azure</li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <!-- 6 -->
-    <section class="floor" id="lab" data-stop="2" aria-labelledby="lab-h">
-      <div class="floor__in">
-        <h2 id="lab-h">RAG Q&amp;A system</h2>
-        <p class="lead">
-          Ask a question across PDFs, Word files, text and YouTube transcripts, and get an answer
-          that points back to its source.
-        </p>
-        <div class="panel" id="ragDemo">
-          <form class="ask" id="askForm">
-            <label for="ask">Try the retrieval on my résumé</label>
-            <span class="ask__row">
-              <input id="ask" type="search" name="q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Has he used Kafka in production?" />
-              <button class="btn btn--small" type="submit">Ask</button>
-            </span>
-          </form>
-          <p class="chips" id="askChips"></p>
-          <div class="answer" id="answer" aria-live="polite"></div>
+    <!-- Retrieval -->
+    <section class="rag" id="work" aria-labelledby="rag-h">
+      <header class="head head--mid">
+        <h2 id="rag-h" data-solid data-ledge=".9">RAG Q&amp;A system</h2>
+        <p class="lead">Ask a question across PDFs, Word files, text and YouTube transcripts, and get an answer that points back to its source.</p>
+      </header>
+      <div class="field" id="field">
+        <form class="ask" id="askForm">
+          <label for="ask">Try the retrieval on my résumé. <span class="needs-gl">Every small dot here is one line of it.</span></label>
+          <span class="ask__row" data-solid="pill">
+            <input id="ask" type="search" name="q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Has he used Kafka in production?" />
+            <button class="btn btn--small" type="submit">Ask</button>
+          </span>
+          <span class="chips" id="askChips"></span>
+        </form>
+        <div class="field__space" id="space" aria-hidden="true"></div>
+        <div class="card answer" id="answerCard" data-solid="card" data-ledge=".9">
+          <div class="answer__text" id="answer" aria-live="polite"></div>
           <ol class="hits" id="hits" aria-label="Best matching passages"></ol>
-          <p class="note">
-            This half runs live in your browser: TF-IDF vectors, cosine similarity, best four passages. The
-            project itself uses embeddings in ChromaDB and hands the passages to a language model.
-          </p>
         </div>
-        <dl class="spec">
-          <div><dt>Built with</dt><dd>FastAPI, LangChain, ChromaDB, Streamlit, Docker Compose</dd></div>
+      </div>
+      <div class="facts">
+        <dl>
+          <div><dt data-perch=".5">Built with</dt><dd>FastAPI, LangChain, ChromaDB, Streamlit, Docker Compose</dd></div>
           <div><dt>Endpoints</dt><dd>Upload, query, search-only and health checks, documented in Swagger and ReDoc</dd></div>
+          <div><dt>In this demo</dt><dd>TF-IDF vectors, cosine similarity and the best four passages, live in your browser. The project itself uses embeddings in ChromaDB and hands the passages to a language model.</dd></div>
         </dl>
-        <p><a class="link" href="https://github.com/MohdSakib535/rag-fastApi-project" target="_blank" rel="noopener noreferrer">Read the code on GitHub <svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></p>
+        <a class="link" href="https://github.com/MohdSakib535/rag-fastApi-project" target="_blank" rel="noopener noreferrer">Read the code on GitHub <svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a>
       </div>
     </section>
 
-    <!-- 5 -->
-    <section class="floor" id="tenants" data-stop="3" aria-labelledby="tenants-h">
-      <div class="floor__in">
-        <h2 id="tenants-h">Banking-as-a-Service platform</h2>
-        <p class="lead">
-          One banking backend, many tenants. Each sees only its own data, and every action is tied to a role.
-        </p>
-        <div class="panel" id="bankDemo">
-          <div class="pair">
-            <fieldset class="seg" id="tenantPick"><legend>Tenant</legend></fieldset>
-            <fieldset class="seg" id="rolePick"><legend>Role</legend></fieldset>
-          </div>
-          <table class="ledger">
-            <caption class="sr">Ledger of the chosen tenant, sample data</caption>
-            <thead><tr><th scope="col">Reference</th><th scope="col">Party</th><th scope="col">Amount</th></tr></thead>
-            <tbody id="ledger"></tbody>
-          </table>
-          <p class="row" id="bankTry"></p>
-          <p class="verdict" id="verdict" aria-live="polite"></p>
-          <p class="note">Sample data. The check is the point: tenant and role are read from the token, never from the request.</p>
-        </div>
+    <!-- Tenants -->
+    <section class="bank" id="bank" aria-labelledby="bank-h">
+      <header class="head head--split head--over">
+        <h2 id="bank-h" data-solid data-ledge=".55"><span class="whole">Banking-as-a-Service</span> platform</h2>
+        <p class="lead">One banking backend, many tenants. Each sees only its own data, and every action is tied to a role. <span class="needs-gl">Try to get into the wrong jar.</span></p>
+      </header>
+      <div class="card console" id="bankDemo" data-solid="card" data-ledge=".5">
+        <fieldset class="seg" id="tenantPick"><legend>Signed in to tenant</legend></fieldset>
+        <fieldset class="seg" id="rolePick"><legend>As</legend></fieldset>
+        <div class="row" id="bankTry"></div>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <div class="jars" id="jars"></div>
+      <div class="facts facts--list">
         <ul class="dash">
-          <li>JWT authentication and role-based access for every tenant.</li>
+          <li data-perch=".12">JWT authentication and role-based access for every tenant.</li>
           <li>REST, GraphQL and WebSockets from the same backend, for data access and real-time updates.</li>
           <li>Celery moves background work off the request path, and third-party APIs handle the financial transactions.</li>
         </ul>
-        <dl class="spec"><div><dt>Built with</dt><dd>Django, Django REST, GraphQL, WebSockets, Celery</dd></div></dl>
-        <p><a class="link" href="#lobby" data-topic="API and database architecture">Ask me about this one <svg class="ico" aria-hidden="true"><use href="#i-down" /></svg></a></p>
+        <dl>
+          <div><dt>Built with</dt><dd>Django, Django REST, GraphQL, WebSockets, Celery</dd></div>
+          <div><dt>In this demo</dt><dd>Sample data. The check is the point: tenant and role are read from the token, never from the request.</dd></div>
+        </dl>
+        <a class="link" href="#contact" data-topic="API and database architecture">Ask me about this one <svg class="ico" aria-hidden="true"><use href="#i-down" /></svg></a>
       </div>
     </section>
 
-    <!-- 4 -->
-    <section class="floor" id="gates" data-stop="4" aria-labelledby="gates-h">
-      <div class="floor__in">
-        <h2 id="gates-h">Facial recognition attendance</h2>
-        <p class="lead">
-          The camera finds a face, the API answers at once, and the slow checks happen after the person has walked on.
-        </p>
-        <div class="panel" id="gateDemo">
-          <div class="panel__head">
+    <!-- Attendance -->
+    <section class="gate" id="gate" aria-labelledby="gate-h">
+      <header class="head head--split head--over">
+        <h2 id="gate-h" data-solid data-ledge=".7">Facial recognition attendance</h2>
+        <p class="lead">The camera finds a face, the API answers at once, and the slow checks happen after the person has walked on.</p>
+      </header>
+      <div class="lane" id="lane" aria-hidden="true"></div>
+      <div class="gate__under">
+        <div class="card" id="gateDemo" data-solid="card" data-ledge=".9">
+          <div class="card__head">
             <h3>Arriving now</h3>
             <label class="switch"><input type="checkbox" id="rush" role="switch" /><i aria-hidden="true"></i><span>Rush hour</span></label>
           </div>
           <ol class="log" id="gateLog"></ol>
-          <p class="note">A simulation, fed by the people walking through the gates in the building.</p>
         </div>
-        <ul class="dash">
-          <li>REST APIs for users and attendance, with Alembic managing schema changes.</li>
-          <li>SQLAlchemy over asyncpg with connection pooling, which keeps database latency down.</li>
-          <li>Celery verifies entries and builds reports in the background.</li>
-        </ul>
-        <dl class="spec"><div><dt>Built with</dt><dd>FastAPI, SQLAlchemy, asyncpg, Alembic, Celery</dd></div></dl>
-        <p><a class="link" href="#lobby" data-topic="Backend design with FastAPI or Django">Ask me about this one <svg class="ico" aria-hidden="true"><use href="#i-down" /></svg></a></p>
-
-        <h3 class="more">More on GitHub</h3>
-        <ul class="repos">
-          <li><a href="https://github.com/MohdSakib535/Agentic-GraphRAG-Intelligent-Knowledge-Graph-Assistant" target="_blank" rel="noopener noreferrer"><b>Agentic GraphRAG assistant</b><span>Turns documents into a Neo4j knowledge graph and answers through a self-correcting LangGraph agent, with citations.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/FastApi_WebRTC" target="_blank" rel="noopener noreferrer"><b>FastAPI WebRTC rooms</b><span>Video rooms with live speech-to-text saved to Postgres and AI-written PDF summaries.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/csv-query-engine" target="_blank" rel="noopener noreferrer"><b>CSV query engine</b><span>Upload a CSV, ask in plain language, get the result of safe DuckDB SQL.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/data-quality-agent" target="_blank" rel="noopener noreferrer"><b>Data quality agent</b><span>Scores a CSV, ranks its problems and runs AI-assisted cleaning.</span></a></li>
-        </ul>
+        <div class="facts facts--list">
+          <ul class="dash">
+            <li>REST APIs for users and attendance, with Alembic managing schema changes.</li>
+            <li>SQLAlchemy over asyncpg with connection pooling, which keeps database latency down.</li>
+            <li data-perch=".12">Celery verifies entries and builds reports in the background.</li>
+          </ul>
+          <dl>
+            <div><dt>Built with</dt><dd>FastAPI, SQLAlchemy, asyncpg, Alembic, Celery</dd></div>
+            <div><dt>In this demo</dt><dd>A simulation. Nobody’s real face is involved.</dd></div>
+          </dl>
+          <a class="link" href="#contact" data-topic="Backend design with FastAPI or Django">Ask me about this one <svg class="ico" aria-hidden="true"><use href="#i-down" /></svg></a>
+        </div>
       </div>
     </section>
 
-    <!-- 3 -->
-    <section class="floor" id="operations" data-stop="5" aria-labelledby="ops-h">
-      <div class="floor__in">
-        <h2 id="ops-h">Go on, take it down</h2>
-        <p class="lead">
-          Requests wait in a queue, each server takes one at a time, and when a server dies its work goes back in line.
-          <span class="needs-js">Raise the traffic and start switching servers off.</span>
-        </p>
-        <div class="panel" id="opsDemo">
-          <p class="opsSay" id="opsSay">Five servers are up and keeping pace.</p>
-          <dl class="stats">
-            <div><dt>In the queue</dt><dd id="oWait">0</dd></div>
-            <div><dt>Longest wait</dt><dd id="oAge">0.0 s</dd></div>
-            <div><dt>Served</dt><dd id="oDone">0</dd></div>
-            <div><dt>Dropped</dt><dd id="oLost">0</dd></div>
-          </dl>
-          <div class="dial">
-            <span><label for="oRate">Traffic</label> <output id="oRateOut" for="oRate">3 requests a second</output></span>
-            <input id="oRate" type="range" min="1" max="12" step="1" value="3" />
-          </div>
-          <div class="podsRow">
-            <span id="podsLabel">Servers, tap to switch off</span>
-            <div class="pods" id="pods" role="group" aria-labelledby="podsLabel"></div>
-          </div>
-          <div class="row row--split">
-            <label class="switch"><input type="checkbox" id="oQueue" role="switch" checked /><i aria-hidden="true"></i><span>Queue</span></label>
-            <label class="switch"><input type="checkbox" id="oScale" role="switch" /><i aria-hidden="true"></i><span>Autoscaling</span></label>
-            <button class="btn btn--small btn--ghost" id="oKill" type="button">Power cut</button>
-          </div>
+    <!-- More code -->
+    <section class="more" aria-labelledby="more-h">
+      <h2 id="more-h" class="small" data-solid data-ledge=".7">More on GitHub</h2>
+      <ul class="repos">
+        <li><a data-perch=".385" href="https://github.com/MohdSakib535/Agentic-GraphRAG-Intelligent-Knowledge-Graph-Assistant" target="_blank" rel="noopener noreferrer"><b>Agentic GraphRAG assistant</b><span>Turns documents into a Neo4j knowledge graph and answers through a self-correcting LangGraph agent, with citations.</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+        <li><a data-perch=".385" href="https://github.com/MohdSakib535/FastApi_WebRTC" target="_blank" rel="noopener noreferrer"><b>FastAPI WebRTC rooms</b><span>Video rooms with live speech-to-text saved to Postgres and AI-written PDF summaries.</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+        <li><a data-perch=".385" href="https://github.com/MohdSakib535/csv-query-engine" target="_blank" rel="noopener noreferrer"><b>CSV query engine</b><span>Upload a CSV, ask in plain language, get the result of safe DuckDB SQL.</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+        <li><a data-perch=".385" href="https://github.com/MohdSakib535/data-quality-agent" target="_blank" rel="noopener noreferrer"><b>Data quality agent</b><span>Scores a CSV, ranks its problems and runs AI-assisted cleaning.</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+      </ul>
+    </section>
+
+    <!-- The drill -->
+    <section class="drill" id="drill" aria-labelledby="drill-h">
+      <header class="head head--mid">
+        <h2 id="drill-h" data-solid data-ledge=".97">Go on, take it down</h2>
+        <p class="lead">Requests wait in a queue, each server takes one at a time, and when a server dies its work goes back in line. <span class="needs-js">Raise the traffic and start switching servers off.</span></p>
+      </header>
+      <div class="plant" id="plant">
+        <p class="plant__say" id="opsSay">Five servers are up and keeping pace.</p>
+        <div class="pods" id="pods" role="group" aria-label="Servers, press to switch off"></div>
+      </div>
+      <div class="card console console--ops" id="ops" data-solid="card" data-ledge=".95">
+        <dl class="stats">
+          <div><dt>In the queue</dt><dd id="oWait">0</dd></div>
+          <div><dt>Longest wait</dt><dd id="oAge">0.0 s</dd></div>
+          <div><dt>Served</dt><dd id="oDone">0</dd></div>
+          <div><dt>Dropped</dt><dd id="oLost">0</dd></div>
+        </dl>
+        <div class="dial">
+          <span><label for="oRate">Traffic</label> <output id="oRateOut" for="oRate">3 requests a second</output></span>
+          <input id="oRate" type="range" min="1" max="12" step="1" value="3" />
         </div>
-        <h3>Where I have done this for real</h3>
-        <dl class="spec spec--wide">
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="oQueue" role="switch" checked /><i aria-hidden="true"></i><span>Queue</span></label>
+          <label class="switch"><input type="checkbox" id="oScale" role="switch" /><i aria-hidden="true"></i><span>Autoscaling</span></label>
+          <button class="btn btn--small btn--red" id="oKill" type="button">Power cut</button>
+        </div>
+      </div>
+      <div class="facts">
+        <h3 data-perch=".93">Where I have done this for real</h3>
+        <dl>
           <div><dt>Kellton</dt><dd>Kafka carried survey submissions into real-time processing and analytics.</dd></div>
           <div><dt>Spacepe</dt><dd>Celery sent notifications, synced data and ran the heavy computation, away from the request.</dd></div>
           <div><dt>Attendance system</dt><dd>The API answers first. Celery verifies the entry and builds the report afterwards.</dd></div>
@@ -277,18 +262,20 @@
       </div>
     </section>
 
-    <!-- 2 -->
-    <section class="floor floor--long" id="people" data-stop="6" aria-labelledby="people-h">
-      <div class="floor__in">
-        <h2 id="people-h">Five teams since 2022</h2>
-        <ol class="jobs">
-          <li class="job" data-team="0" style="--team:#5c86ff">
-            <h3>StatusNeo</h3>
+    <!-- Experience -->
+    <section class="jobs" id="jobs" aria-labelledby="jobs-h">
+      <h2 id="jobs-h" data-solid data-ledge=".12">Five teams since 2022</h2>
+      <ol>
+        <li class="job" style="--team:#5b86ff;--em:5.9">
+          <h3 class="job__name" data-solid data-ramp>StatusNeo</h3>
+          <div class="job__body">
             <p class="job__meta">Software Engineer, Gurugram <span>September 2026 to now</span></p>
             <p>My current team.</p>
-          </li>
-          <li class="job" data-team="1" style="--team:#ff8a4c">
-            <h3>Kellton</h3>
+          </div>
+        </li>
+        <li class="job" style="--team:#ff8a4c;--em:4.32">
+          <h3 class="job__name" data-solid data-ramp>Kellton</h3>
+          <div class="job__body">
             <p class="job__meta">Software Engineer, Gurugram <span>June 2025 to September 2026</span></p>
             <ul class="dash">
               <li>Built high-performance FastAPI services for a large, dynamic survey platform.</li>
@@ -297,9 +284,11 @@
               <li>Integrated LangChain for response summaries, insight extraction and question generation.</li>
               <li>Containerised the services with Docker and deployed them on Microsoft Azure.</li>
             </ul>
-          </li>
-          <li class="job" data-team="2" style="--team:#2cc5b0">
-            <h3>Spacepe</h3>
+          </div>
+        </li>
+        <li class="job" style="--team:#35e0a1;--em:4.42">
+          <h3 class="job__name" data-solid data-ramp>Spacepe</h3>
+          <div class="job__body">
             <p class="job__meta">Backend Developer, New Delhi <span>May 2024 to June 2025</span></p>
             <ul class="dash">
               <li>Developed scalable Django REST APIs on a multi-tenant architecture with tenant-level isolation.</li>
@@ -307,78 +296,71 @@
               <li>Moved notifications, data sync and heavy computation into Celery tasks.</li>
               <li>Improved reliability and database efficiency with PgBouncer connection pooling.</li>
             </ul>
-          </li>
-          <li class="job" data-team="3" style="--team:#f4b83d">
-            <h3>Oodles Technologies</h3>
-            <p class="job__meta">Associate Consultant, Development, Gurugram <span>December 2023 to April 2024</span></p>
+          </div>
+        </li>
+        <li class="job" style="--team:#ffd23f;--em:3.92">
+          <h3 class="job__name" data-solid data-ramp>Oodles</h3>
+          <div class="job__body">
+            <p class="job__meta">Oodles Technologies. Associate Consultant, Development, Gurugram <span>December 2023 to April 2024</span></p>
             <ul class="dash">
               <li>Developed CRM modules for real estate applications with Django REST.</li>
               <li>Automated CI/CD pipelines with Jenkins.</li>
               <li>Processed and analysed business data with Pandas and NumPy.</li>
             </ul>
-          </li>
-          <li class="job" data-team="4" style="--team:#9a83ff">
-            <h3>SEO Digital India</h3>
-            <p class="job__meta">Full Stack Software Developer, Delhi NCR <span>January 2022 to November 2023</span></p>
+          </div>
+        </li>
+        <li class="job" style="--team:#ff4f8b;--em:6.24">
+          <h3 class="job__name" data-solid data-ramp>SEO Digital</h3>
+          <div class="job__body">
+            <p class="job__meta">SEO Digital India. Full Stack Software Developer, Delhi NCR <span>January 2022 to November 2023</span></p>
             <ul class="dash">
               <li>Built freight-forwarding software for logistics operations with Django REST.</li>
               <li>Deployed and managed the AWS infrastructure: EC2, S3, CloudFront and RDS.</li>
               <li>Monitored performance and reliability with CloudWatch.</li>
             </ul>
-          </li>
-        </ol>
-        <p class="school"><b>B.Tech, Computer Science Engineering</b> JNTU Hyderabad, August 2017 to October 2021</p>
-      </div>
+          </div>
+        </li>
+      </ol>
+      <p class="school"><b data-perch=".9">B.Tech, Computer Science Engineering</b> JNTU Hyderabad, August 2017 to October 2021</p>
     </section>
 
-    <!-- 1 -->
-    <section class="floor" id="servers" data-stop="7" aria-labelledby="servers-h">
-      <div class="floor__in">
-        <h2 id="servers-h">29 tools on the racks</h2>
-        <p class="lead needs-js">Pick one and it slides out, with every job and project where I used it. Or pick a place and see what it ran on.</p>
-        <div class="places" id="places" role="group" aria-label="Filter by job or project"></div>
-        <div class="racks">
-          <h3>Languages and frameworks</h3>
-          <ul class="tools"><li>Python</li><li>JavaScript</li><li>Golang</li><li>Django</li><li>Django REST</li><li>FastAPI</li><li>GraphQL</li><li>Flask</li><li>LangChain</li></ul>
-          <h3>Databases and messaging</h3>
-          <ul class="tools"><li>PostgreSQL</li><li>MySQL</li><li>MongoDB</li><li>ChromaDB</li><li>SQLite</li><li>Redis</li><li>Elasticsearch</li><li>Kafka</li><li>RabbitMQ</li><li>Celery</li><li>WebSockets</li></ul>
-          <h3>Cloud, DevOps and tools</h3>
-          <ul class="tools"><li>Docker</li><li>AWS</li><li>Azure</li><li>Jenkins</li><li>CI/CD</li><li>GitLab, GitHub</li><li>Swagger, Postman</li><li>Pytest</li><li>OAuth2, JWT</li></ul>
-        </div>
-        <div class="panel used" id="used" aria-live="polite"></div>
+    <!-- Stack -->
+    <section class="stack" id="stack" aria-labelledby="stack-h">
+      <header class="head head--split">
+        <h2 id="stack-h" data-solid data-ledge=".8">29 tools, one pit</h2>
+        <p class="lead needs-js"><span class="needs-gl">Grab one and throw it. </span>Tap one to see every job and project where I used it, or pick a place and see what it ran on.</p>
+      </header>
+      <div class="places" id="places" role="group" aria-label="Filter by job or project"></div>
+      <div class="pit" id="pit">
+        <h3>Languages and frameworks</h3>
+        <ul class="tools" data-tone="blue"><li>Python</li><li>JavaScript</li><li>Golang</li><li>Django</li><li>Django REST</li><li>FastAPI</li><li>GraphQL</li><li>Flask</li><li>LangChain</li></ul>
+        <h3>Databases and messaging</h3>
+        <ul class="tools" data-tone="mint"><li>PostgreSQL</li><li>MySQL</li><li>MongoDB</li><li>ChromaDB</li><li>SQLite</li><li>Redis</li><li>Elasticsearch</li><li>Kafka</li><li>RabbitMQ</li><li>Celery</li><li>WebSockets</li></ul>
+        <h3>Cloud, DevOps and tools</h3>
+        <ul class="tools" data-tone="sun"><li>Docker</li><li>AWS</li><li>Azure</li><li>Jenkins</li><li>CI/CD</li><li>GitLab, GitHub</li><li>Swagger, Postman</li><li>Pytest</li><li>OAuth2, JWT</li></ul>
       </div>
+      <div class="card used" id="used" aria-live="polite" data-solid="card" data-ledge=".95"></div>
     </section>
 
-    <!-- G -->
-    <section class="floor" id="lobby" data-stop="8" aria-labelledby="lobby-h">
-      <div class="floor__in">
-        <h2 id="lobby-h">Sign in at reception</h2>
-        <p class="lead">For freelance work, a collaboration, or a question about anything upstairs.</p>
-        <form class="panel signin" id="signin" novalidate>
-          <div class="signin__fields">
-            <p><label for="who">Your name</label><input id="who" name="who" type="text" autocomplete="name" maxlength="40" /></p>
-            <p><label for="topic">It’s about</label>
-              <select id="topic" name="topic">
-                <option>Backend design with FastAPI or Django</option>
-                <option>API and database architecture</option>
-                <option>RAG and LLM features</option>
-                <option>Performance and production hardening</option>
-                <option>Something else</option>
-              </select></p>
-            <p><label for="msg">Message</label><textarea id="msg" name="msg" rows="4" placeholder="Hello Sakib,"></textarea></p>
-            <p class="row"><button class="btn" type="submit">Write the email</button></p>
-            <p class="note" id="signNote" aria-live="polite">Opens your mail app with everything filled in.</p>
-          </div>
-          <div class="pass" id="pass" aria-hidden="true">
-            <svg class="pass__cord" id="cord" width="220" height="150" viewBox="0 0 220 150"><path /><path /></svg>
-            <div class="pass__card" id="passCard">
-              <i></i>
-              <small>Visitor</small>
-              <b id="passName">Your name</b>
-              <span id="passTopic">Backend design with FastAPI or Django</span>
-              <em><span id="passDay"></span><span id="passTime"></span></em>
-            </div>
-          </div>
+    <!-- The end of the request -->
+    <section class="contact" id="contact" aria-labelledby="contact-h">
+      <header class="head head--split">
+        <h2 id="contact-h" data-solid data-ledge=".9">Send the next one</h2>
+        <p class="lead">For freelance work, a collaboration, or a question about anything above.</p>
+      </header>
+      <div class="contact__grid">
+        <form class="card mail" id="mail" action="mailto:mohdsakib9398@gmail.com" method="post" enctype="text/plain" data-solid="card" data-ledge=".08" novalidate>
+          <p><label for="who">Your name</label><input id="who" name="who" type="text" autocomplete="name" maxlength="40" /></p>
+          <p><label for="topic">It’s about</label>
+            <select id="topic" name="topic">
+              <option>Backend design with FastAPI or Django</option>
+              <option>API and database architecture</option>
+              <option>RAG and LLM features</option>
+              <option>Performance and production hardening</option>
+              <option>Something else</option>
+            </select></p>
+          <p class="mail__msg"><label for="msg">Message</label><textarea id="msg" name="msg" rows="4" placeholder="Hello Sakib,"></textarea></p>
+          <p class="row"><button class="btn" type="submit">Write the email</button> <span class="note" id="mailNote" aria-live="polite">Opens your mail app with everything filled in.</span></p>
         </form>
         <dl class="ways">
           <div><dt>Email</dt><dd><a class="link" href="mailto:mohdsakib9398@gmail.com">mohdsakib9398@gmail.com</a> <button class="copy" type="button" id="copyMail">Copy</button></dd></div>
@@ -389,12 +371,16 @@
           <div><dt>Résumé</dt><dd><a class="link" href="MohdSakib_Resume.pdf" download>Download the PDF</a></dd></div>
         </dl>
       </div>
+      <div class="finale" id="finale">
+        <p class="served" id="served"><b>200 OK</b> <span id="servedText">Request served.</span></p>
+        <div class="word" id="word2" aria-hidden="true">sa&#8203;kıb</div>
+      </div>
     </section>
   </main>
 
   <footer class="foot">
-    <p>© <span id="year">2026</span> Mohd Sakib. The building is drawn live in WebGL, with no frameworks and no trackers.</p>
-    <a class="link" href="#top">Back to the roof</a>
+    <p>© <span id="year">2026</span> Mohd Sakib. The light and the physics run live in your browser, with no frameworks and no trackers.</p>
+    <a class="link" href="#top">Press it again</a>
   </footer>
 </body>
 </html>

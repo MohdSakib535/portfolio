@@ -16,10 +16,10 @@ Each run:
    always-revalidate cache, deleting from the bucket anything you deleted locally,
 5. invalidates CloudFront so the new version is live immediately.
 
-**Uploaded:** `index.html`, `index.css`, `index.js` (scroll, lift, camera), `demos.js` (the
-things visitors can play with), `engine.js` (the WebGL renderer), `building.js` (the towers and
-the street), `floors.js` (what is on each floor), `art/` (the link-preview image, and two pictures
-for browsers without WebGL), `fonts/`, `MohdSakib_Resume.pdf`.
+**Uploaded:** `index.html`, `index.css`, `index.js` (puts the page together), `play.js` (the five
+demos), `letters.js` (headings whose letters come loose and find their way home), `page.js` (the
+dot, the painter, sound), `world.js` (the physics), `light.js` (the WebGL light), `art/` (the
+link-preview image), `fonts/`, `MohdSakib_Resume.pdf`.
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 
 ## Deploying a specific branch
@@ -176,12 +176,12 @@ switches over automatically as soon as the `AWS_ROLE_ARN` variable exists.
 | `fonts/*.woff2` | `max-age=31536000, immutable` | Never change; browsers keep them for a year |
 | everything else | `max-age=0, s-maxage=86400, must-revalidate` | Same filenames every deploy, so browsers always check for a new version (cheap 304s). CloudFront keeps a copy for a day; every deploy invalidates it. |
 
-If you ever replace a font file, give it a new name (e.g. `HQSans-v2.woff2`) and update
+If you ever replace a font file, give it a new name (e.g. `Parkinsans-v2.woff2`) and update
 `index.css` and the preload tag in `index.html`. Otherwise returning visitors keep the old font
 for up to a year.
 
-`HQSans.woff2` is Mona Sans by GitHub (SIL Open Font License) cut down to Latin letters, digits
-and common punctuation, and renamed as the licence asks. Characters outside that set still show,
+`Parkinsans.woff2` is Parkinsans by Red Stone and the Indian Type Foundry (SIL Open Font License),
+cut down to Latin letters, digits and common punctuation. Characters outside that set still show,
 in the visitor's system font.
 
 ## Troubleshooting
