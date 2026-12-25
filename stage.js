@@ -95,36 +95,59 @@ const Stage = (() => {
       float k=r+1.5; vec2 m=vec2(q.x>0.?l+k:-k, q.y*k); S=vec3(m,l); D=vec4(x,r,w); P=p; C=paint;
       vec4 c=place(vec3(0.,0.,p.z)); vec2 s=a+x*m.x+y*m.y; c.xy=vec2(s.x/view.x*2.,-s.y/view.y*2.)*w; gl_Position=at.w<=0.||w<.09?vec4(0.,0.,2.,1.):c; }`;
   const BEAD_F = `${HEAD} ${LIGHT} in vec3 S, P; flat in vec4 C, D; out vec4 o;
-    void main(){ vec2 e=vec2(S.x-clamp(S.x,0.,S.z),S.y); float d=length(e), a=1.-smoothstep(D.z-.9/view.w,D.z+.6/view.w,d); if(a<.02) discard;
+    void main(){ vec2 e=vec2(S.x-clamp(S.x,0.,S.z),S.y); float d=length(e); if(C.a<0.){ o=vec4(C.rgb,1.)*-C.a*(1.-smoothstep(D.z*.25,D.z,d)); return; } float a=1.-smoothstep(D.z-.9/view.w,D.z+.6/view.w,d); if(a<.02) discard;
       vec2 u=(D.xy*e.x+vec2(-D.y,D.x)*e.y)/D.z; float z=sqrt(max(1.-dot(u,u),0.)); vec3 n=vec3(u,-z); vec3 c=air(shade(C.rgb,n,P+n*D.z,C.a,1.),D.w);
       a*=smoothstep(.09,.4,D.w)*mix(1.,.55,smoothstep(0.,60.,S.z)*clamp(S.x/max(S.z,1.),0.,1.)); o=vec4(c,1.)*a; }`;
 
   const FLAT_V = `#version 300 es
     layout(location=0) in vec2 q; void main(){ gl_Position=vec4(q,0.,1.); }`;
-  const FLAT_F = `${HEAD} ${LIGHT} uniform vec4 pill, ink; uniform vec2 what; out vec4 o;
+  const FLAT_F = `${HEAD} ${LIGHT} uniform vec4 pill, ink; uniform vec2 what; uniform float lag; out vec4 o;
     float grain(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){ vec2 f=here(), p=abs(f-pill.xy); p.x=max(p.x-pill.z,0.); float s=length(p)-pill.w;
       if(what.x<.5) o=vec4(backdrop(f)+(grain(gl_FragCoord.xy+fract(glow.w)*91.)-.5)*.014,1.);
       else if(what.x<1.5) o=vec4(1.-smoothstep(-.6,.6,s));
-      else o=vec4(ink.rgb,1.)*ink.a*(1.-smoothstep(-what.y,what.y,s)); }`;
+      else if(what.x<2.5) o=vec4(ink.rgb,1.)*ink.a*(1.-smoothstep(-what.y,what.y,s));
+      else { // a wave that runs away from the pill: light on the side of the lamp, shadow on the other
+        vec2 q=f-pill.xy; q.x-=clamp(q.x,-pill.z,pill.z); float l=length(q), u=(l-pill.w-what.y)/lag, k=sin(u*2.3)*exp(-u*u*.42)*dot(q/max(l,.01),vec2(-.42,-.9))*ink.a; o=k>0.?vec4(k*.8):vec4(ink.rgb,1.)*-k*.8; } }`;
+
+  // The letters of the headline: cards with a picture of the letter, from which its relief is worked out.
+  // pill.xy says where the lamp has gone to
+  const TYPE_V = `${HEAD} ${PLACE} ${TURN}
+    layout(location=0) in vec2 q; layout(location=2) in vec4 at; layout(location=3) in vec4 tilt; layout(location=4) in vec4 cell; layout(location=5) in vec4 paint;
+    uniform vec2 card, what; uniform float own; out vec2 U; out vec3 P; flat out vec4 C; flat out mat3 R;   // own: how deep the page lies, for the shadows
+    void main(){ R=turn(tilt.xyz); U=cell.xy+(q*.5+.5)*cell.zw; vec3 p=R*vec3(q*cell.zw*card*.5*at.w,0.)+at.xyz; C=paint;
+      if(what.x>.5) p=vec3(q*cell.zw*card*.5*at.w+at.xy+vec2(.26,.7)*(what.y*.5+max(own-at.z,0.)*.8),own);
+      P=p; gl_Position=place(p); }`;
+  const TYPE_F = `${HEAD} ${LIGHT} uniform sampler2D type, relief; uniform vec2 card, what; uniform vec4 ink, pill; in vec2 U; in vec3 P; flat in vec4 C; flat in mat3 R; out vec4 o;
+    float puff(vec2 u){ float g=texture(relief,u).r; return g*(1.6-.6*g); }
+    void main(){ float w=(P.z+view.z)/view.z, near=smoothstep(.08,.34,w);
+      if(what.x>.5){ o=vec4(ink.rgb,1.)*ink.a*smoothstep(.02,1.,texture(relief,U).g)*near; return; }
+      float t=texture(type,U).a, a=clamp((t-.5)/max(fwidth(t),.004)+.5,0.,1.)*near; if(a<.01) discard;
+      vec2 d=vec2(1.2)/card; vec2 g=vec2(puff(U+vec2(d.x,0.))-puff(U-vec2(d.x,0.)), puff(U+vec2(0.,d.y))-puff(U-vec2(0.,d.y)))/2.4*what.y;
+      // black lacquer: a wide lamp above, the sky all around, and the page it stands on from below
+      vec3 n=normalize(R*vec3(-g,-1.)), v=normalize(vec3(0.,0.,-view.z)-P), r=reflect(-v,n); r.xy+=pill.xy; float rim=1.-max(dot(n,v),0.), top=-r.y;
+      float lampe=smoothstep(.34,.62,top)*smoothstep(1.04,.80,top)*smoothstep(.95,.45,abs(r.x+.1));
+      vec3 c=C.rgb*(.8+.5*max(-n.y,0.))+room*(rim*rim*.55+.10*smoothstep(.0,.8,r.y))*C.a+mix(vec3(1.),glow.rgb,.35)*C.a*(lampe*.86+pow(max(dot(r,normalize(vec3(-.5,-.62,-.6))),0.),40.)*.5);
+      o=vec4(min(c,1.),1.)*a; }`;
 
   /* ---------- drawing ---------- */
 
 
   function open(canvas) {
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" }); if (!gl) return null;
-    const NAMES = ["view", "lamp", "edge", "glow", "room", "own", "lag", "pill", "ink", "what"];
+    const NAMES = ["view", "lamp", "edge", "glow", "room", "own", "lag", "pill", "ink", "what", "card"];
     const program = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const u = { p }; for (const n of NAMES) u[n] = gl.getUniformLocation(p, n); return u; };
     const fill = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
-    let things, beads, flat, meshes, quad, balls, dpr = 1, W = 1, H = 1;
+    let things, beads, flat, type, meshes, quad, balls, cards, letters = null, face = null, bump = null, dpr = 1, W = 1, H = 1;
     function build() {
-      things = program(THING_V, THING_F); beads = program(BEAD_V, BEAD_F); flat = program(FLAT_V, FLAT_F);
+      things = program(THING_V, THING_F); beads = program(BEAD_V, BEAD_F); flat = program(FLAT_V, FLAT_F); type = program(TYPE_V, TYPE_F);
       meshes = Object.fromEntries(Object.entries({ arrow: arrowMesh(), ring, slab }).map(([name, m]) => {
         const vao = gl.createVertexArray(); gl.bindVertexArray(vao); fill(gl.ARRAY_BUFFER, m.data); m.sizes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, i * 16); }); fill(gl.ELEMENT_ARRAY_BUFFER, m.index);
         const inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(2 + k); gl.vertexAttribPointer(2 + k, 4, gl.FLOAT, false, THING * 4, k * 16); gl.vertexAttribDivisor(2 + k, 1); } return [name, { vao, inst, count: m.index.length, own: m.own || 0 }];
       }));
       quad = gl.createVertexArray(); gl.bindVertexArray(quad); const corners = fill(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); const inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (const k of [2, 3]) { gl.enableVertexAttribArray(k); gl.vertexAttribDivisor(k, 1); } balls = { vao, inst };
+      const deck = gl.createVertexArray(); gl.bindVertexArray(deck); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); const hand = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hand); for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(2 + k); gl.vertexAttribPointer(2 + k, 4, gl.FLOAT, false, THING * 4, k * 16); gl.vertexAttribDivisor(2 + k, 1); } cards = { vao: deck, inst: hand }; face = bump = null; gl.useProgram(type.p); gl.uniform1i(gl.getUniformLocation(type.p, "type"), 0); gl.uniform1i(gl.getUniformLocation(type.p, "relief"), 1); if (letters) print(letters);
       gl.enable(gl.BLEND); gl.clearColor(0, 0, 0, 0);
     }
     build(); canvas.addEventListener("webglcontextlost", (e) => e.preventDefault()); canvas.addEventListener("webglcontextrestored", build);
@@ -133,6 +156,13 @@ const Stage = (() => {
     // r: its radius, edge: how thick a ring is and how round the edge of a block, deep: half as deep as
     const thing = (list, x, y, z, { size = 1, rx = 0, ry = 0, rz = 0, solid = 1, long = 0, r = 1, edge = 1, deep = 1, colour, gloss = 1 }) => list.push(x, y, z, size, rx, ry, rz, solid, long, r, edge, deep, colour[0], colour[1], colour[2], gloss);
     const block = (list, x, y, z, o) => thing(list, x, y, z, { ...o, r: o.r - o.edge });
+    // The sheet with the letters of the headline, from opening.js
+    function print(sheet) {
+      letters = sheet; const make = (small) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, small], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+      face ||= make(gl.LINEAR_MIPMAP_LINEAR); gl.bindTexture(gl.TEXTURE_2D, face); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet.canvas); gl.generateMipmap(gl.TEXTURE_2D);
+      bump ||= make(gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, bump); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, sheet.rw, sheet.rh, 0, gl.RG, gl.FLOAT, sheet.relief);
+    }
+    function headline(s, t, cast) { set(type, { ...s, ...t.sky }); gl.disable(gl.DEPTH_TEST); gl.uniform2f(type.card, letters.w, letters.h); gl.uniform2f(type.what, cast ? 1 : 0, t.high); gl.uniform4f(type.ink, ...s.shadow, 0.5); gl.uniform4f(type.pill, ...t.light, 0, 0); gl.uniform1f(type.own, t.page); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bump); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, face); gl.bindVertexArray(cards.vao); gl.bindBuffer(gl.ARRAY_BUFFER, cards.inst); if (cast) gl.bufferData(gl.ARRAY_BUFFER, t.cards, gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, t.n); gl.enable(gl.DEPTH_TEST); }
     let room = new Float32Array(THING * 64);
     function set(u, s) { gl.useProgram(u.p); gl.uniform4f(u.view, W, H, F, dpr); gl.uniform4f(u.lamp, s.lamp[0], s.lamp[1], s.lamp[2], s.lamp[3]); gl.uniform4f(u.edge, ...s.edge, s.calm); gl.uniform4f(u.glow, ...s.glow, s.time); gl.uniform3f(u.room, ...(s.room || s.edge)); }
     // First what is solid. What can be seen through comes last (faint) and hides nothing behind it
@@ -145,10 +175,10 @@ const Stage = (() => {
       gl.depthMask(true);
     }
     function dots(s, from, n) { if (n <= 0) return; set(beads, s); gl.uniform1f(beads.lag, s.lag || 0); gl.bindVertexArray(balls.vao); gl.bindBuffer(gl.ARRAY_BUFFER, balls.inst); for (const k of [2, 3]) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, BEAD * 4, from * BEAD * 4 + (k - 2) * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
-    function sheet(s, what, pill = [0, 0, 0, 0], ink = [0, 0, 0, 0], blur = 1) { gl.disable(gl.DEPTH_TEST); set(flat, s); gl.uniform2f(flat.what, what, blur); gl.uniform4f(flat.pill, ...pill); gl.uniform4f(flat.ink, ...ink); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); }
+    function sheet(s, what, pill = [0, 0, 0, 0], ink = [0, 0, 0, 0], blur = 1) { gl.disable(gl.DEPTH_TEST); set(flat, s); gl.uniform1f(flat.lag, s.lag || 1); gl.uniform2f(flat.what, what, blur); gl.uniform4f(flat.pill, ...pill); gl.uniform4f(flat.ink, ...ink); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); }
 
     return {
-      F, thing, block,
+      F, thing, block, print,
       get dpr() { return dpr; },
       size(w, h, sharp) { W = w; H = h; dpr = sharp; const x = Math.round(w * sharp), y = Math.round(h * sharp); if (canvas.width !== x || canvas.height !== y) { canvas.width = x; canvas.height = y; } },
       /* s.edge, s.glow, s.lamp, s.calm, s.time   the light
@@ -161,7 +191,10 @@ const Stage = (() => {
         const near = s.near || 0;
         if (s.inside) { gl.blendFunc(gl.ONE, gl.ZERO); sheet(s, 0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); solids(s, s.inside); dots(s, 0, s.count - near); solids(s, s.inside, true); }
         if (s.hole) { gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); sheet(s, 1, s.hole); gl.clear(gl.DEPTH_BUFFER_BIT); }
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const q of s.shade || []) sheet(s, 2, q.pill, q.ink, q.blur); solids(s, s.front); dots(s, s.count - near, near);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const t = s.opening && letters ? s.opening : null;
+        for (const w of t?.waves || []) sheet({ ...s, lag: w.wide }, 3, w.pill, [...s.shadow, w.power], w.at);
+        if (t) headline(s, t, true); for (const q of s.shade || []) sheet(s, 2, q.pill, q.ink, q.blur); if (t) headline(s, t, false); solids(s, t ? { ring: s.front.ring, slab: s.front.slab } : s.front); if (t) solids({ ...s, ...t.sky }, { arrow: s.front.arrow }); dots(s, s.count - near, near);
+        if (t?.count) { gl.bindBuffer(gl.ARRAY_BUFFER, balls.inst); gl.bufferData(gl.ARRAY_BUFFER, t.loose.subarray(0, t.count * BEAD), gl.DYNAMIC_DRAW); gl.depthMask(false); dots({ ...s, ...t.sky }, 0, t.count); gl.depthMask(true); }
       },
     };
   }

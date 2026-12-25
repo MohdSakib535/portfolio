@@ -6,7 +6,8 @@
 @font-face { font-family: Archivo; src: url(fonts/Archivo.woff2) format("woff2"); font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; }
 
 :root {
-  --page: #e9e9ec; --dark: #1a0a08; --cream: #fff1e4; --red: #ff3b14;
+  --page: #7ec8ff;   /* the first screen and the last. The ring around the button, the shadows and the end of the tour follow it */
+  --dark: #1a0a08; --cream: #fff1e4; --red: #ff3b14;
   --edge: var(--page); --glow: #fff; --ink: var(--dark); --now: var(--page); --now-ink: var(--dark);
   --pad: clamp(1.25rem, 4.2vw, 5rem);
   color-scheme: light;
@@ -64,6 +65,7 @@ main, .out { position: relative; z-index: 1; }
 .hero__page { padding: 2rem var(--pad) 3rem; }
 h1 { font-size: clamp(2.6rem, 8.2vw, 9rem); font-stretch: 125%; font-weight: 900; letter-spacing: -0.045em; line-height: 0.98; text-wrap: wrap; }
 .js h1 { font-size: var(--size, clamp(2.6rem, 8.2vw, 9rem)); }
+@media screen and (min-width: 761px) { .js h1 .l { white-space: nowrap; } }   /* tour.js asks for the width of a line, and must not get that of half a line */
 h1 .l { display: block; width: max-content; max-width: 100%; }
 h1 .w { white-space: nowrap; display: inline-block; }
 h1 .w i { font-style: normal; display: inline-block; }
@@ -72,15 +74,16 @@ h1 .w i { font-style: normal; display: inline-block; }
 .hero__foot { margin-top: clamp(1.8rem, 5vh, 4rem); max-width: min(62rem, 77%); display: grid; gap: 1rem; }
 .hero__hint { font-weight: 600; } .flat .hero__hint, .flat .on-tour, .tour .off-tour, html:not(.js) .off-tour { display: none; }
 .hero__go { display: flex; flex-wrap: wrap; gap: 0.4rem 1.8rem; font-weight: 600; }
-.js .hero__pin { min-height: 100svh; display: grid; align-items: center; padding-top: 4rem; }
+.js .hero__pin { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-top: 4rem; }
 .js .hero__page { padding-block: 1rem 2rem; }
 
 /* On the flight the button is drawn by stage.js. What stays here is its outline and its word */
 .tour .hero { height: 240svh; }
 .tour .hero__pin { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: clip; }
-.tour .hero__page { width: 100%; }
 .tour .push--big { background: none; box-shadow: none; padding: 0; border-radius: 99em; }
 .tour .push--big .push__cap { background: none; box-shadow: none; transition: none; }
+/* and so are the letters, once opening.js has cut them */
+.tour.solid h1 .w i { color: transparent; }
 
 /* ---------- a stop: the way in, and what there is to read ---------- */
 
@@ -99,7 +102,7 @@ html:not(.js) .project { display: block; min-height: 0; max-width: 62rem; } html
 .scene__say { position: absolute; left: 50%; bottom: max(13svh, 6.4rem); width: max-content; max-width: min(62rem, 88vw); text-align: center; padding: 0.5em 1.1em 0.56em; border-radius: 1.5em; font-weight: 700; font-size: clamp(1.15rem, 1.9vw, 1.8rem); letter-spacing: -0.015em; line-height: 1.22; text-wrap: balance; background: var(--ink); color: var(--edge); opacity: 0; }
 .scene__prop { position: absolute; left: 50%; top: 46%; width: min(74vw, 74svh, 760px); aspect-ratio: 400 / 320; transform: translate(-50%, -50%); }
 .in { position: relative; color: var(--ink); padding: clamp(4rem, 14vh, 9rem) var(--pad); }
-.flat .in { background: var(--edge); }
+.flat .in, html:not(.js) .in { background: var(--edge); }
 .in > h2 { margin-bottom: clamp(1.4rem, 3.4vw, 3rem); }
 
 /* a place for the beads. Without them the same picture is drawn flat */
@@ -225,7 +228,7 @@ html:not(.js) .project { display: block; min-height: 0; max-width: 62rem; } html
 .out__race .push__cap { padding: 0.12em 0.5em 0.24em; }
 .out__race p { max-width: 27em; font-size: clamp(1.05rem, 1.35vw, 1.3rem); }
 .pit { height: 46svh; margin-top: 8vh; }
-.flat .pit { display: none; }
+.flat .pit { display: none; } .flat .out__say { padding-bottom: clamp(4rem, 14vh, 8rem); }
 .foot { padding: 1.4rem var(--pad) 6.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; font-size: 0.95rem; background: var(--dark); color: var(--cream); position: relative; }
 
 /* ---------- the time line ---------- */
@@ -325,10 +328,10 @@ html:not(.js) .project { display: block; min-height: 0; max-width: 62rem; } html
 /* ---------- on paper ---------- */
 
 @media print {
-  html { font-size: 75%; } body, .in { color: #000 !important; background: none !important; }
+  html { font-size: 75%; background: none; } body, .in { color: #000 !important; background: none !important; }
   .skip, .stage, .hud, .race, .bar, .scene, .pic, .pit, .out__say, .needs-js, .needs-gl, .hero__go, .write, .offers button, .copy, .foot, .go a[href^="#"] { display: none !important; }
   .hero, .hero__pin { height: auto !important; min-height: 0 !important; position: static !important; padding: 0 !important; }
-  .hero__page, h1 i, .hero__foot, .push__cap { transform: none !important; visibility: visible !important; opacity: 1 !important; }
+  .hero__page, h1 i, .hero__foot, .push__cap { transform: none !important; visibility: visible !important; opacity: 1 !important; } h1 .w i { color: #000 !important; }
   .push--big, .push--big .push__cap { display: inline !important; margin: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; color: #000 !important; }
   .in, .hero__page { --ink: #000; padding: 1.2rem 0 !important; } h1 .l { display: inline; } h1 { font-size: 2.6rem !important; } h2 { font-size: 1.9rem !important; } h3 { font-size: 1.4rem !important; } h2, h3 { break-after: avoid; }
   .project, .joblist > li { display: block; min-height: 0; padding: 0.9rem 0; break-inside: avoid; border-width: 1px; } .project__text { display: block; } .project > * + *, .project__text > * + *, .joblist > li > * + * { margin-top: 0.6rem; } .more { padding-top: 1.2rem; }

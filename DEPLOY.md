@@ -19,7 +19,8 @@ Each run:
 **Uploaded:** `index.html` (all the words, and the stops of the tour), `index.css` (layout and
 colours), `page.js` (reads the projects, jobs and tools from `index.html`, and searches them),
 `pictures.js` (the pictures the beads make), `stage.js` (draws everything that is solid, in WebGL),
-`beads.js` (moves the beads), `tour.js` (turns scrolling into the flight through the click, the light
+`beads.js` (moves the beads of the tour), `opening.js` (the first screen: the solid headline, the waves
+and the beads that lie on it), `tour.js` (turns scrolling into the flight through the click, the light
 and the time line), `race.js` (the game), `index.js` (puts the page together, the questions, the
 form), `art/` (the link-preview image), `fonts/`, `MohdSakib_Resume.pdf`.
 
@@ -28,8 +29,13 @@ comment above the projects says how; colours, layout, animation, search and the 
 themselves. A line with `class="next"` is for something planned: it gets a dashed outline, and the page
 never counts it as done. The headline, the text about you and the list of things people can ask you for are plain
 words in the same file, and so are the stops of the tour: a `data-ms` says when the click gets there,
-and a stop can be moved or taken out as a block. `art/card.jpg` is a photograph of the opening, so take
-a new one if the headline changes.
+and a stop can be moved or taken out as a block.
+
+**To change the colour of the first screen, change `--page` at the top of `index.css`.** The end of the
+tour, the ring around the button and the shadows follow by themselves. Pick a light colour, because the
+text on it is dark, and put the same one in `theme-color` in `index.html`, which colours the bar of a
+phone browser before the page is ready. `art/card.jpg` is a photograph of the opening, so take a new one
+if the headline or this colour changes.
 
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 

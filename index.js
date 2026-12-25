@@ -1,12 +1,14 @@
 /* index.js
    Puts the page together: the pictures next to the projects and jobs, the tools, the
    questions, the form and the menu, and the one loop that moves everything. The words are in
-   index.html, the look in index.css, the flight in tour.js, the race in race.js, what is
-   solid in stage.js, the beads in beads.js and their pictures in pictures.js. */
+   index.html, the look in index.css, the first screen in opening.js, the flight in tour.js,
+   the race in race.js, what is solid in stage.js, the beads in beads.js and their pictures
+   in pictures.js. */
 (() => {
   "use strict";
   const { $, $$, node, text, jobs, projects, repos, places, mention, uses, answer, me: owner } = Page, root = document.documentElement;
-  clearTimeout(window.plain); root.classList.add("js"); for (const e of $$("#year")) e.textContent = new Date().getFullYear();
+  clearTimeout(window.plain); root.classList.add("js"); const plain = setTimeout(() => root.classList.remove("js"));   // if anything below fails, this turns the page into plain HTML
+  for (const e of $$("#year")) e.textContent = new Date().getFullYear();
 
   /* ---------- a place for a picture next to everything that has one ---------- */
 
@@ -92,13 +94,15 @@
 
   /* ---------- the loop ---------- */
 
-  const canvas = $("#stage"); let stage = null, beads = null, sharp = 1, slow = 0, last = 0;
+  const canvas = $("#stage"); let stage = null, beads = null, sharp = 1, slow = 0, last = 0, lost = false, back = false;
   try { stage = Stage.open(canvas); } catch (e) { console.warn(e); } const small = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
   if (stage) { beads = Beads.create(small ? 2400 : 4200); sharp = Math.min(devicePixelRatio || 1, small ? 2 : 1.75); } else $("#short")?.remove();
   function size() { const { W, H } = Tour.size; stage?.size(W, H, sharp); }
   function layout() { if (used) settle(); Tour.measure(); beads?.forget(); size(); }
-  function mode(on) { on = on && !!stage; root.classList.toggle("gl", !!stage && (on || !Tour.still.matches)); Tour.mode(on); layout(); }
+  function mode(on) { const able = !!stage && !lost; on = on && able; root.classList.toggle("gl", able && (on || !Tour.still.matches)); Tour.mode(on); layout(); }
   $("#short")?.addEventListener("click", () => mode(!Tour.touring)); Race.ready = layout; for (const b of $$("[data-race]")) b.addEventListener("click", () => { shut(); if (stage) Race.open(b); });
+  // If the graphics card gives up, the page goes on without the flight until it is back
+  canvas.addEventListener("webglcontextlost", () => { back = Tour.touring; lost = true; mode(false); }); canvas.addEventListener("webglcontextrestored", () => { lost = false; mode(back); });
   // While somebody reads and nothing moves, a third of the frames is enough. That is for the battery
   let awake = 0, skip = 0; for (const e of ["pointermove", "pointerdown", "scroll", "keydown"]) addEventListener(e, () => { awake = performance.now(); }, { passive: true });
   function tick(now) {
@@ -111,5 +115,5 @@
   let put = null; mode(!Tour.still.matches); const start = () => { const stayed = put == null || Math.abs(scrollY - put) < 4; layout(); const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (el && stayed) { scrollTo({ top: el.id === "top" ? 0 : el.getBoundingClientRect().top + scrollY, behavior: "instant" }); put = scrollY; } };
   start(); document.fonts.load("900 100px Archivo").then(start, () => {}); addEventListener("load", layout); // The page is measured again when something in it grows, or when the typeface arrives late
   if (window.ResizeObserver) { let seen = ""; const line = $("h1 .w"), eye = new ResizeObserver(() => { const now = `${root.scrollHeight} ${line?.offsetWidth}`; if (now !== seen) { seen = now; Tour.measure(); } }); eye.observe($("#main")); if (line) eye.observe(line); }
-  requestAnimationFrame(tick);
+  requestAnimationFrame(tick); clearTimeout(plain);
 })();

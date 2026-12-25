@@ -9,10 +9,13 @@ const Tour = (() => {
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* ---------- the light: from the dark under the button to the daylight at the end ---------- */
+  /* ---------- the light: from the dark under the button to the open sky at the end ---------- */
 
   const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), hex = (c) => `#${c.map((v) => round(clamp(v) * 255).toString(16).padStart(2, "0")).join("")}`;
-  const DAY = [[0, "3a0308", "b5131a"], [0.06, "4a060c", "a8121a"], [0.2, "a80f18", "e2301c"], [0.47, "f2480f", "ff7a1a"], [0.65, "ff8a12", "ffb52e"], [0.8, "ffbe2e", "ffe27a"], [0.95, "ffe9b0", "fffdf5"], [1, "e9e9ec", "ffffff"]].map(([t, a, b]) => [t, rgb(a), rgb(b)]);
+  // The last light is the page itself: --page in index.css. Safari may run this file before the stylesheet has arrived, so measure() asks every time
+  const PAGE = [1, 1, 1], SHADE = [0, 0, 0];
+  function paper() { const c = getComputedStyle(root).backgroundColor.match(/[\d.]+/g).map(Number); if (c[3] === 0) return; for (const i of [0, 1, 2]) { PAGE[i] = c[i] / 255; SHADE[i] = PAGE[i] ** 2.2 * 0.3; } if (!told) theme?.setAttribute("content", hex(PAGE)); }
+  const DAY = [[0, "3a0308", "b5131a"], [0.06, "4a060c", "a8121a"], [0.2, "a80f18", "e2301c"], [0.47, "f2480f", "ff7a1a"], [0.65, "ff8a12", "ffb52e"], [0.8, "ffbe2e", "ffe27a"], [0.95, "ffe9b0", "fffdf5"], [0.973, "ffd4d6", "fffafa"]].map(([t, a, b]) => [t, rgb(a), rgb(b)]).concat([[1, PAGE, [1, 1, 1]]]);
   function light(t) { let i = 0; while (i < DAY.length - 2 && t > DAY[i + 1][0]) i++; const a = DAY[i], b = DAY[i + 1], k = clamp((t - a[0]) / (b[0] - a[0])); return { edge: blend(a[1], b[1], k), glow: blend(a[2], b[2], k) }; }
   // Beads in the shaft wear the colours of the moment, with a cold one here and there
   const tints = (l) => [blend(l.glow, l.edge, 0.15), blend(l.glow, CREAM, 0.5), CREAM, l.edge.map((v) => v * 0.8), ICE];
@@ -23,7 +26,7 @@ const Tour = (() => {
   /* ---------- the road ---------- */
 
   const road = (z) => { const k = smooth((z - 900) / 3200); return [sin(z * 0.00031) * 560 * k, sin(z * 0.00023 + 1) * 300 * k]; };
-  let W = 1, H = 1, tall = false, hole = { long: 90, r: 60 }, wide = 700, high = 500;
+  let W = 1, H = 1, tall = false, hole = { long: 90, r: 60, under: 60 }, wide = 700, high = 500;
   // The shaft has the outline of the button, and opens up on the way in
   function rings(list, cam, light, { bright = 1 } = {}) {
     const first = max(1, floor((cam.z - F) / GAP) + 1), [, full] = [0, tall ? { long: high - wide, r: wide } : { long: wide - high, r: high }];
@@ -48,6 +51,8 @@ const Tour = (() => {
     for (const l of lines) for (const t of [...l.childNodes]) if (t.nodeType === 3) t.replaceWith(...t.data.split(/(\s+)/).filter(Boolean).map((w) => (/\s/.test(w) ? " " : node("span", { className: "w", ariaHidden: "true" }, ...[...w].map((c) => { const e = node("i", { textContent: c }); letters.push({ el: e, turn: Math.random() - 0.5, far: Math.random() }); return e; })))));
   }
 
+  const toy = letters.length ? Opening.create(matchMedia("(max-width: 760px)").matches ? 320 : 470) : null; let printed = null;   // the beads on the headline, see opening.js
+
   /* ---------- where everything is ---------- */
 
   let marks = [], vh = 1, travel = 1, total = 1, home = { x: 0, y: 0 }, touring = false;
@@ -59,10 +64,10 @@ const Tour = (() => {
     while (page.offsetHeight > left && px > 24) put(px *= 0.96);   // a low window: smaller, so that nothing is cut off
   }
   function measure() {
-    W = root.clientWidth; H = $("#stage").clientHeight || innerHeight; vh = touring ? pin.clientHeight : innerHeight;   // the address bar of a phone comes and goes, the pinned scenes keep their height
+    paper(); W = root.clientWidth; H = $("#stage").clientHeight || innerHeight; vh = touring ? pin.clientHeight : innerHeight;   // the address bar of a phone comes and goes, the pinned scenes keep their height
     tall = W < H; wide = max(300, W * 0.6); high = max(300, H * 0.62);
     const kept = page?.style.transform; if (page) page.style.transform = ""; fit();
-    if (button) { const b = button.getBoundingClientRect(), p = pin.getBoundingClientRect(), g = page.getBoundingClientRect(); home = { x: b.left + b.width / 2, y: b.top - p.top + b.height / 2 }; page.style.transformOrigin = `${home.x - g.left}px ${home.y - g.top + p.top}px`; hole = { long: max(0, (b.width - b.height) / 2), r: b.height / 2 }; for (const l of letters) { const was = l.el.style.transform; l.el.style.transform = ""; const r = l.el.getBoundingClientRect(); l.el.style.transform = was; l.x = r.left + r.width / 2 - home.x; l.y = r.top - p.top + r.height / 2 - home.y; } page.style.transform = kept; }
+    if (button) { const b = button.getBoundingClientRect(), p = pin.getBoundingClientRect(), g = page.getBoundingClientRect(); home = { x: b.left + b.width / 2, y: b.top - p.top + b.height / 2 }; page.style.transformOrigin = `${home.x - g.left}px ${home.y - g.top + p.top}px`; hole = { long: max(0, (b.width - b.height) / 2), r: b.height / 2, under: foot.getBoundingClientRect().top - b.bottom }; for (const l of letters) { const was = l.el.style.transform; l.el.style.transform = ""; const r = l.el.getBoundingClientRect(); l.el.style.transform = was; l.x = r.left + r.width / 2 - home.x; l.y = r.top - p.top + r.height / 2 - home.y; l.w = r.width; l.h = r.height; } if (touring) toy?.measure({ letters, home, hole, W, H, sharp: min(devicePixelRatio || 1, 2) }, (yes) => root.classList.toggle("solid", yes)); page.style.transform = kept; }
     total = max(1, root.scrollHeight - (touring ? H : vh)); marks = []; if (!touring) { placeTicks(); return; }
     // y on the page, z on the road, ms on the clock
     travel = max(1, hero.offsetHeight - pin.offsetHeight); let y = 0, z = 0, ms = 0; const add = (ny, nz, nms, more) => { if (ny > y) { marks.push({ y0: y, y1: ny, z0: z, z1: nz, ms0: ms, ms1: nms, ...more }); y = ny; z = nz; ms = nms; } };
@@ -109,9 +114,10 @@ const Tour = (() => {
 
   /* ---------- one frame ---------- */
 
-  let s = 0, z0 = 0, speed = 0, ink = null, theme = $('meta[name="theme-color"]'), told = "", figures = [], press = 0, held = false, near = 0, lastMark = null; const mouse = { x: 0, y: 0, on: false }, arrow = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 1 };
+  let s = 0, z0 = 0, speed = 0, ink = null, theme = $('meta[name="theme-color"]'), told = "", figures = [], press = 0, held = false, near = 0, lastMark = null, begun = 0, struck = false; const mouse = { x: 0, y: 0, on: false }, arrow = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, size: 1 };
   addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.pointerType === "mouse" || e.pressure > 0; }, { passive: true }); addEventListener("pointerdown", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; }, { passive: true }); for (const e of ["pointerup", "pointercancel"]) addEventListener(e, (x) => { if (x.pointerType !== "mouse") mouse.on = false; }, { passive: true }); root.addEventListener("pointerleave", () => { mouse.on = false; });
   if (button) { button.addEventListener("pointerdown", () => { held = true; }); addEventListener("pointerup", () => { held = false; }); addEventListener("pointercancel", () => { held = false; }); button.addEventListener("pointerenter", () => { near = 1; }); button.addEventListener("pointerleave", () => { near = 0; }); }
+  if (toy) pin.addEventListener("click", (e) => { if (touring && s < 2 && !e.target.closest("a, button")) toy.press([e.clientX - home.x, e.clientY - home.y]); });
 
   function words(p, scene) {   // the big word comes out of the distance, stops, gets as wide as it can and flies past
     const size = (q) => (q < 0.5 ? mix(0.02, 0.92, 1 - (1 - clamp((q - 0.2) / 0.3)) ** 3) : q < 0.74 ? mix(0.92, 1.03, (q - 0.5) / 0.24) : 1.03 * exp(smooth((q - 0.74) / 0.36) * 3.6)), on = p > 0.2 && p < 1.02;
@@ -132,28 +138,30 @@ const Tour = (() => {
     const lists = { ring: [], slab: [], arrow: [] }, front = { ring: [], slab: [], arrow: [] }, shade = [], opening = dive < 1 && cam.z < F * 0.9, k = F / (F - cam.z), far = road(at.z + 7000);
 
     // The page is a sheet at depth 0. The camera goes through it, so it grows and flies apart
-    const beat = (now / 1000) % 4.4, tap = dive > 0 || held || s > 2 ? 0 : beat < 0.62 ? sin(beat / 0.62 * PI) : 0;
+    begun ||= now; const beat = ((now - begun) / 1000 + 3.9) % 4.4, tap = dive > 0 || held || s > 2 ? 0 : beat < 0.62 ? sin(beat / 0.62 * PI) : 0, hit = tap > 0.9 && !struck; struck = tap > 0.9;
     press = mix(press, held || dive > 0.005 ? 1 : tap * 0.55, 1 - exp(-dt * 26));
     if (hero) {
       const live = opening && s < travel; page.style.visibility = live ? "" : "hidden";
       if (live) {
         const sx = W / 2 - cam.x * k, sy = H / 2 - cam.y * k, fall = 5600 * clamp((dive - 0.05) / 0.75) ** 1.5, R = hole.r, lift = -R * (0.3 + 0.07 * near) * (1 - press) + fall, half = R * 0.34, face = lift - half - cam.z;
         page.style.transform = dive > 0 ? `translate(${(sx - home.x).toFixed(2)}px, ${(sy - home.y).toFixed(2)}px) scale(${k.toFixed(4)})` : "";
-        if (dive > 0 || letters.moved) { const b = clamp((dive - 0.03) / 0.5); letters.moved = dive > 0; for (const l of letters) l.el.style.transform = b ? `translate(${(l.x * b * (0.5 + l.far) + l.turn * 260 * b).toFixed(1)}px, ${(l.y * b * (0.7 + l.far) - (0.3 + l.far) * 170 * b).toFixed(1)}px) rotate(${(l.turn * 200 * b).toFixed(1)}deg) scale(${(1 + b * l.far * 1.4).toFixed(3)})` : ""; foot.style.opacity = dive > 0 ? 1 - smooth((dive - 0.02) / 0.2) : ""; }
+        if (dive > 0 || letters.moved) { const b = clamp((dive - 0.03) / 0.5); letters.moved = dive > 0; if (!toy?.art) for (const l of letters) l.el.style.transform = b ? `translate(${(l.x * b * (0.5 + l.far) + l.turn * 260 * b).toFixed(1)}px, ${(l.y * b * (0.7 + l.far) - (0.3 + l.far) * 170 * b).toFixed(1)}px) rotate(${(l.turn * 200 * b).toFixed(1)}deg) scale(${(1 + b * l.far * 1.4).toFixed(3)})` : ""; foot.style.opacity = dive > 0 ? 1 - smooth((dive - 0.02) / 0.2) : ""; }
         const ks = F / (F + face), lx = (W / 2 - cam.x * ks - sx) / k, ly = (H / 2 - cam.y * ks - sy) / k; label.style.transform = `translate(${lx.toFixed(2)}px, ${ly.toFixed(2)}px) scale(${(ks / k).toFixed(4)})`; label.style.opacity = 1 - smooth((dive - 0.2) / 0.25);
         const cap = fall > 0 ? lists : front, gap = R * 0.09; stage.block(cap.slab, -cam.x, -cam.y, lift - cam.z, { long: hole.long, r: R - gap, edge: half * 0.92, deep: half, colour: RED });
-        stage.thing(front.ring, -cam.x, -cam.y, -cam.z, { long: hole.long, r: R + R * 0.075, edge: R * 0.085, deep: R * 0.085, colour: [0.93, 0.93, 0.945], gloss: 0.6 });
-        const pill = (dx, dy, g) => [sx + dx * k, sy + dy * k, hole.long * k, (R + g) * k]; shade.push({ pill: pill(0, R * 0.32, R * 0.02), ink: [0.1, 0.02, 0.03, 0.34 * (1 - smooth((dive - 0.3) / 0.3))], blur: R * 0.5 * k }); if (!fall) shade.push({ pill: pill(0, 0, 0), ink: [0.14, 0.01, 0.02, 1], blur: 0.8 });
+        stage.thing(front.ring, -cam.x, -cam.y, -cam.z, { long: hole.long, r: R + R * 0.075, edge: R * 0.085, deep: R * 0.085, colour: blend([0.97, 0.97, 0.97], PAGE, 0.2), gloss: 0.6 });
+        const pill = (dx, dy, g) => [sx + dx * k, sy + dy * k, hole.long * k, (R + g) * k]; shade.push({ pill: pill(0, R * 0.32, R * 0.02), ink: [...SHADE, 0.44 * (1 - smooth((dive - 0.3) / 0.3))], blur: R * 0.5 * k }); if (!fall) shade.push({ pill: pill(0, 0, 0), ink: [0.14, 0.01, 0.02, 1], blur: 0.8 });
       }
     }
     // The arrow waits next to the button, presses it, falls in, and then shows the way
     const mx = mouse.x - W / 2, my = mouse.y - H / 2, R = hole.r, bob = sin(now * 0.0016), rest = { x: tall ? hole.long * 0.66 : hole.long + R * 0.2, y: R * (tall ? 0.42 : 0.26) }, touch = smooth(press * 0.6 + dive * 14), lead = smooth((dive - 0.3) / 0.6);
-    const wait = { x: mix(rest.x + (mouse.on ? mx * 0.012 : 0), 0, touch) - cam.x, y: mix(rest.y + bob * R * 0.07 + (mouse.on ? my * 0.012 : 0), R * 0.1, touch) - cam.y, z: mix(-R * (1.25 + 0.1 * bob) + tap * R * 0.55, -R * 0.42 + max(0, cam.z) * 1.0 + 5000 * clamp((dive - 0.09) / 0.8) ** 1.7, touch) - cam.z, rx: mix(0.3, 0.25, touch), ry: mix(-0.3, -0.2, touch), rz: mix(-0.04, -0.12, touch), size: R * (tall ? 2.1 : 2.6) };
+    const wait = { x: mix(rest.x + (mouse.on ? mx * 0.012 : 0), 0, touch) - cam.x, y: mix(rest.y + bob * R * 0.07 + (mouse.on ? my * 0.012 : 0), R * 0.1, touch) - cam.y, z: mix(-R * (1.25 + 0.1 * bob) + tap * R * 0.55, -R * 0.42 + max(0, cam.z) * 1.0 + 5000 * clamp((dive - 0.09) / 0.8) ** 1.7, touch) - cam.z, rx: mix(0.3, 0.25, touch), ry: mix(-0.3, -0.2, touch), rz: mix(-0.04, -0.12, touch), size: tall ? min(R * 2.1, hole.under + 37) : R * 2.6 };   // on a phone it ends where the text begins
     const orbit = at.z * 0.00105 + 0.6, guide = { x: mouse.on ? mx * 0.9 : cos(orbit) * W * 0.38, y: mouse.on ? my * 0.9 : sin(orbit) * H * 0.38, z: mix(330, 1800, at.calm), rx: 0.62, ry: -0.38, rz: 0.04 + clamp((mx * 0.9 - arrow.x) / 420, -0.7, 0.7) * (mouse.on ? 1 : 0), size: min(W, H) * 0.24 }, want = {}; for (const n in guide) want[n] = mix(wait[n], guide[n], lead);
     const ease = dive < 1 ? 1 - exp(-dt * mix(18, 9, lead)) : 1 - exp(-dt * 7); for (const n in want) arrow[n] = lastMark == null ? want[n] : mix(arrow[n], want[n], ease);
     const above = opening && dive < 0.12; if (at.calm < 0.98 || dive < 1) stage.thing((above ? front : lists).arrow, arrow.x, arrow.y, arrow.z, { size: arrow.size, rx: arrow.rx - facing(arrow.y, arrow.z), ry: arrow.ry + facing(arrow.x, arrow.z), rz: arrow.rz, colour: dive < 1 ? blend(DARK, ICE, smooth((dive - 0.05) / 0.2)) : ICE, gloss: 1 + 0.4 * smooth((dive - 0.05) / 0.2), solid: 1 - at.calm });
-    if (above) { const g = max(0, -arrow.z - cam.z * 0) * 0.35; shade.push({ pill: [W / 2 + arrow.x + arrow.size * 0.27 + g * 0.5, H / 2 + arrow.y + arrow.size * 0.5 + g, 0, arrow.size * 0.24], ink: [0.1, 0.02, 0.03, 0.26], blur: arrow.size * 0.22 }); }
+    if (above) { const g = max(0, -arrow.z - cam.z * 0) * 0.35; shade.push({ pill: [W / 2 + arrow.x + arrow.size * 0.27 + g * 0.5, H / 2 + arrow.y + arrow.size * 0.5 + g, 0, arrow.size * 0.24], ink: [...SHADE, 0.34], blur: arrow.size * 0.22 }); }
 
+    if (toy?.art && toy.art !== printed) { stage.print(toy.art); printed = toy.art; }
+    const show = toy && opening && s < travel ? toy.frame(dt, { dive, hit, mouse, home, cam, k, W, H, now, shade: SHADE, sky: { glow: blend(PAGE, [1, 1, 1], 0.55), room: PAGE } }) : null;
     if (!opening || dive > 0) rings(lists.ring, cam, col, { bright: 1 - at.calm * 0.86 });
     // The big words, and what the beads are doing
     if (mark !== lastMark) { for (const q of stops) if (q !== mark.scene) { q.word.style.visibility = "hidden"; q.say.style.opacity = 0; } lastMark = mark; } if (mark.scene) words(at.p, mark.scene);
@@ -162,12 +170,12 @@ const Tour = (() => {
     else if (dive >= 1) { let best = 0.62; for (const f of figures) { const r = f.el.getBoundingClientRect(); if (!r.width) continue; const d = abs(r.top + r.height / 2 - vh / 2) / vh; if (d < best) { best = d; const [name, title] = f.what(); goal = { el: f.el, points: Pictures.points(name, title, floor(beads.n * 0.7)) }; } } }
     beads.aim(goal, y); const front_ = beads.move(dt, { W, H, scroll: y, ...cam, road, wide, high, calm: at.calm, mouse, burst: dive < 1 ? dive : null, bx: 0, by: 0, tints: tints(col), layer });
     const day = smooth((at.tone - 0.35) / 0.3), hold = opening ? [W / 2 - cam.x * k, H / 2 - cam.y * k, hole.long * k, hole.r * k] : null;
-    stage.draw({ ...col, room: opening ? blend([0.6, 0.6, 0.63], col.edge, lead) : col.edge, calm: at.calm, time: now / 1000, lamp: [W / 2 + (far[0] - cam.x) / 8.8, H / 2 + (far[1] - cam.y) / 8.8, dive < 1 ? smooth(dive * 3) : mix(1, 0.62, at.calm), dive < 1 ? mix(1, 0.78, lead) : mix(0.78, 1, day)], inside: !opening || dive > 0 ? lists : null, hole: hold, shade, front: opening ? front : null, beads: beads.data, count: beads.n, near: dive < 1 ? front_ : 0, lag: clamp(speed * 0.02 / F, -0.16, 0.16) });
+    stage.draw({ ...col, room: opening ? blend(PAGE.map((v) => v * 0.66), col.edge, lead) : col.edge, calm: at.calm, time: now / 1000, lamp: [W / 2 + (far[0] - cam.x) / 8.8, H / 2 + (far[1] - cam.y) / 8.8, dive < 1 ? smooth(dive * 3) : mix(1, 0.62, at.calm), dive < 1 ? mix(1, 0.78, lead) : mix(0.78, 1, day)], inside: !opening || dive > 0 ? lists : null, hole: hold, shade, shadow: SHADE, opening: show, front: opening ? front : null, beads: beads.data, count: beads.n, near: dive < 1 ? front_ : 0, lag: clamp(speed * 0.02 / F, -0.16, 0.16) });
     dress(dive < 0.55 && opening ? null : col, at.tone); hudAt(at.ms, mark);
   }
   // The bar and the time line take the colours of the moment
   function dress(col, tone) {
-    const c = col || { edge: rgb("e9e9ec"), glow: [1, 1, 1] }, dark = inkOn(c.edge), key = col ? hex(c.edge) : ""; if (key !== told) { told = key; root.style.setProperty("--now", hex(c.edge)); theme?.setAttribute("content", hex(c.edge)); }
+    const c = col || { edge: PAGE, glow: [1, 1, 1] }, dark = inkOn(c.edge), key = col ? hex(c.edge) : ""; if (key !== told) { told = key; root.style.setProperty("--now", hex(c.edge)); theme?.setAttribute("content", hex(c.edge)); }
     if (dark !== ink) { ink = dark; root.style.setProperty("--now-ink", hex(dark)); root.classList.toggle("in-dark", dark === CREAM); }
   }
   let shownMs = "", shownStop = -1;
