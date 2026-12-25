@@ -1,119 +1,92 @@
 /* index.js
-   Puts the page together: the pictures next to the projects and jobs, the tools, the
-   questions, the form and the menu, and the one loop that moves everything. The words are in
-   index.html, the look in index.css, the first screen in opening.js, the flight in tour.js,
-   the race in race.js, what is solid in stage.js, the beads in beads.js and their pictures
-   in pictures.js. */
-(() => {
+   Puts the page together: the menu and the links, the questions, the form and the depth. The words are
+   in index.html, the look in index.css, the water and what lives in it in the scripts named after it. */
+const Site = (() => {
   "use strict";
-  const { $, $$, node, text, jobs, projects, repos, places, mention, uses, answer, me: owner } = Page, root = document.documentElement;
+  const { $, $$, node, text, projects, answer, me: owner } = Page, root = document.documentElement;
   clearTimeout(window.plain); root.classList.add("js"); const plain = setTimeout(() => root.classList.remove("js"));   // if anything below fails, this turns the page into plain HTML
   for (const e of $$("#year")) e.textContent = new Date().getFullYear();
 
-  /* ---------- a place for a picture next to everything that has one ---------- */
+  /* ---------- going to a part of the page ---------- */
 
-  const pic = (draw, title) => { const e = node("div", { className: "pic" }, Pictures.sheet(draw, title)); e.ariaHidden = "true"; return e; };
-  const watch = (e, what) => { Tour.watch(e, what); return e; };
-  for (const p of projects) p.el.append(node("div", { className: "project__text" }, ...p.el.childNodes), watch(pic(p.draw, p.name), () => [p.draw, p.name]));
-  // One picture for a whole list: it shows the row that is pointed at, or the one in the middle of the screen
-  function follow(rows, into) {
-    let now = rows[0], held = null; const e = pic(now.draw, now.name), show = (r) => { if (r !== now) { now = r; e.replaceChildren(Pictures.sheet(r.draw, r.name)); } }; into(e);
-    for (const r of rows) for (const [a, b] of [["pointerenter", "pointerleave"], ["focusin", "focusout"]]) { r.el.addEventListener(a, () => { held = r; show(r); }); r.el.addEventListener(b, () => { held = null; }); }
-    watch(e, () => { if (!held) { const mid = innerHeight * 0.46; let best = 1e9, at = now; for (const r of rows) { const q = r.el.getBoundingClientRect(), d = q.top < mid && q.bottom > mid ? 0 : Math.min(Math.abs(q.top - mid), Math.abs(q.bottom - mid)); if (d < best) { best = d; at = r; } } show(at); } return [now.draw, now.name]; });
-  }
-  if (repos.length) follow(repos, (e) => $(".repos").after(e));
-  if (jobs.length) { const list = $("#joblist"), box = node("div", { className: "jobs" }); list.before(box); box.append(list); follow(jobs, (e) => box.append(e)); for (const j of jobs) $("h3", j.el).before(watch(pic(j.draw, j.name), () => [j.draw, j.name])); }
-
-  /* ---------- the gate ---------- */
-
-  const write = $("#write"), msg = $("#msg"), who = $("#name"), topic = $("#topic"), note = $("#writeNote"); let opened = false;
-  if ($("#who")) {
-    const box = $("#who"), say = $("#whoSay"), gate = pic("lock", ""); box.append(watch(gate, () => [opened ? "open" : "lock", ""]));
-    for (const b of $$("button", box)) { b.ariaPressed = "false"; b.addEventListener("click", () => { for (const o of $$("button", box)) o.ariaPressed = String(o === b); say.textContent = b.dataset.say; if (topic) topic.value = b.dataset.topic; if (!opened) { opened = true; gate.replaceChildren(Pictures.sheet("open")); } }); }
+  const calm = matchMedia("(prefers-reduced-motion: reduce)"), smooth = () => (calm.matches || Sea?.view.still ? "instant" : "smooth");
+  function go(el, then) {
+    const part = el.matches(".sea"), first = part ? $(".head, .about, .ask", el) || el : el, top = el.id === "top" ? 0 : Math.max(0, first.getBoundingClientRect().top + scrollY - innerHeight * (part ? 0.13 : 0.2)); scrollTo({ top, behavior: smooth() });
+    if (then) { const t0 = performance.now(), wait = () => { if (Math.abs(scrollY - top) < 2 || performance.now() - t0 > 1600) then(); else requestAnimationFrame(wait); }; wait(); }
   }
 
-  /* ---------- the tools. How wide one is set shows how often it was used ---------- */
+  /* ---------- the menu ---------- */
 
-  const used = $("#used"), tools = [];
-  for (const li of $$(".tools li")) { const t = text(li), c = node("button", { type: "button", className: "tool", ariaPressed: "false", textContent: t }); c.uses = uses(t); li.replaceChildren(c); tools.push(c); }
-  const most = Math.max(1, ...tools.map((c) => c.uses.length)); for (const c of tools) c.style.setProperty("--wide", `${Math.round(66 + 59 * (c.uses.length / most) ** 0.8)}%`);
-  function tell(c) {
-    // Up to three places with the line that says what it was for, the others by name only
-    for (const o of tools) o.ariaPressed = String(o === c); const t = text(c), to = (p) => node("button", { type: "button", textContent: p.name, onclick: () => Tour.go(p.el) }), told = c.uses.filter((p) => mention(p, t)).slice(0, 3), rest = c.uses.filter((p) => !told.includes(p));
-    used.replaceChildren(node("h3", { textContent: t }), told.length ? node("ul", {}, ...told.map((p) => node("li", {}, to(p), node("span", { textContent: mention(p, t) })))) : "",
-      rest.length ? node("p", { className: "used__rest" }, told.length ? "Also in " : "Used in ", ...rest.flatMap((p, i) => [i ? (i === rest.length - 1 ? " and " : ", ") : "", to(p)])) : told.length ? "" : node("p", { textContent: "On my list, but no job or project on this page uses it." }));
+  const menu = $("#menu"), nav = $("#nav"), shut = (back) => { if (!nav.classList.contains("is-open")) return; nav.classList.remove("is-open"); menu.setAttribute("aria-expanded", "false"); menu.textContent = "Menu"; if (back) menu.focus(); };
+  menu?.addEventListener("click", () => { if (nav.classList.contains("is-open")) return shut(); nav.classList.add("is-open"); menu.setAttribute("aria-expanded", "true"); menu.textContent = "Close"; });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") shut(true); }); addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#bar")) shut(); });
+  addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return; const id = a.getAttribute("href").slice(1), el = id && document.getElementById(id); if (!el) return; e.preventDefault(); shut();
+    go(el, () => { history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`); if (id !== "top") { el.tabIndex = -1; el.style.outline = "none"; el.focus({ preventScroll: true }); } });
+  });
+  // The link of the part that is on the screen is marked
+  const parts = $$('a[href^="#"]', nav).map((a) => [a, document.getElementById(a.hash.slice(1))]).filter(([, e]) => e); let here = null;
+  function mark() { const y = innerHeight * 0.45; let now = null; for (const [a, e] of parts) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) now = a; } if (now !== here) { here?.classList.remove("is-here"); here?.removeAttribute("aria-current"); now?.classList.add("is-here"); now?.setAttribute("aria-current", "true"); here = now; } }
+  addEventListener("scroll", mark, { passive: true });
+
+  /* ---------- how deep, and still water ---------- */
+
+  const metres = $("#metres"), still = $$("[data-still]"); let depth = -1;
+  const zone = $("#zone"), ZONES = [[200, "Sunlight zone"], [1000, "Twilight zone"], [4000, "Midnight zone"], [6000, "The abyss"], [1e9, "The trench"]], tint = $('meta[name="theme-color"]'), byte = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)).toString(16).padStart(2, "0"); let shown = "";
+  Sea?.step(() => {
+    const m = Math.max(0, Math.round(Sea.view.metres)); if (m !== depth) { depth = m; metres.textContent = m.toLocaleString("en"); const z = ZONES.find(([d]) => m < d)[1]; if (zone.textContent !== z) zone.textContent = z; }
+    const c = `#${(Sea.view.cam < Sea.surface * 0.8 ? Sea.rgb(getComputedStyle(root).getPropertyValue("--sky-2")) : Sea.tone(Sea.view.cam)).map(byte).join("")}`; if (c !== shown) { shown = c; tint?.setAttribute("content", c); }   // the bar of a phone's browser takes the colour of the water
+  });
+
+  // Down by itself, at a pace for reading. Anything the reader does ends it
+  const dives = $$("[data-dive]"); let diving = 0, at = 0;
+  function dive(on) {
+    if (!!diving === on) return; for (const b of dives) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Stop" : "Auto dive"; } cancelAnimationFrame(diving); diving = 0; root.style.scrollBehavior = on ? "auto" : ""; if (!on) return;
+    const end = () => root.scrollHeight - innerHeight; at = scrollY >= end() - 4 ? 0 : scrollY; let was = performance.now(), v = 0; const step = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; v += (Math.max(130, innerHeight * 0.2) - v) * Math.min(1, dt * 1.2); at += v * dt; scrollTo(0, at); if (at >= end()) dive(false); else diving = requestAnimationFrame(step); }; diving = requestAnimationFrame(step);
   }
-  // In one column the answer belongs next to the tool that was pressed
-  const settle = (c) => { const one = innerWidth <= 900, box = one && c ? c.closest(".toolbox") : null; if (box ? box.nextElementSibling !== used : !one && used.parentElement !== $(".stack")) { if (box) box.after(used); else $(".stack").append(used); } };
-  for (const c of tools) { c.addEventListener("click", () => { tell(c); settle(c); }); c.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") tell(c); }); } if (tools.length) tell(tools.slice().sort((a, b) => b.uses.length - a.uses.length)[1] || tools[0]);
+  for (const b of dives) b.addEventListener("click", () => { dive(!diving); shut(); }); for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) addEventListener(type, (e) => { if (diving && !e.target.closest?.("[data-dive]")) dive(false); }, { passive: true });
+  for (const b of still) b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; for (const e of still) e.setAttribute("aria-pressed", String(on)); root.classList.toggle("still", on); Sea?.hush(on); shut(); });
 
   /* ---------- questions ---------- */
 
   const ask = $("#ask"), said = $("#answer");
   function reply(q) {
-    const a = answer(q), from = a.from && a.from !== "Contact" ? a.from : ""; said.replaceChildren(node("p", { textContent: a.say }), node("p", {}, a.quote ? `“${a.quote}” ` : "", a.el ? node("a", { href: "#", className: "link", textContent: a.none ? "Write a message" : from ? `See it under ${from}` : "See it on the page", onclick: (e) => { e.preventDefault(); if (a.none) draft(q); else Tour.go(a.el); } }) : ""));
+    const a = answer(q), from = a.from && a.from !== "Contact" ? a.from : ""; said.classList.remove("is-in"); void said.offsetWidth; said.classList.add("is-in");
+    said.replaceChildren(node("p", { className: "answer__say", textContent: a.say }), node("p", {}, a.quote ? `“${a.quote}” ` : "", a.el ? node("a", { href: "#", className: "link", textContent: a.none ? "Write a message" : from ? `See it under ${from}` : "See it on the page", onclick: (e) => { e.preventDefault(); if (a.none) draft(q); else go(a.el); } }) : ""));
+    const r = said.getBoundingClientRect(); if (r.bottom > innerHeight - 20) scrollBy({ top: r.bottom - innerHeight + 40, behavior: smooth() });   // on a phone the answer comes out below the box
   }
-  $("#askForm")?.addEventListener("submit", (e) => { e.preventDefault(); const q = ask.value.trim(); if (q) reply(q); else ask.focus(); });
-  $("#tries")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { ask.value = text(b); reply(ask.value); } });
-  if ($("#questions")) $("#questions").append(watch(pic("robot", ""), () => ["robot", ""]));
+  const send = (q) => { if (Sonar) { said.replaceChildren(); Sonar.send(q, () => reply(q)); } else reply(q); };
+  $("#askForm")?.addEventListener("submit", (e) => { e.preventDefault(); const q = ask.value.trim(); if (q) send(q); else ask.focus(); });
+  $("#tries")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { ask.value = text(b); send(ask.value); } });
 
   /* ---------- the form ----------
      Every offer, and "ask me about this one", opens it with the first words already written */
 
-  function draft(words) { if (!write) return; msg.value = `Hello ${owner.call},\n\n${words}\n\n`; Tour.go($("#contact"), () => msg.focus({ preventScroll: true })); }
+  const write = $("#write"), msg = $("#msg"), who = $("#name_"), topic = $("#topic"), note = $("#writeNote");
+  function draft(words) { if (!write) return; msg.value = `Hello ${owner.call},\n\n${words}\n\n`; go(write, () => msg.focus({ preventScroll: true })); }
   for (const p of projects) $('.go a[href="#contact"]', p.el)?.addEventListener("click", (e) => { if (!write) return; e.preventDefault(); e.stopImmediatePropagation(); draft(`I have a question about this project: ${p.name}.`); });
-  for (const li of $$("#offers li")) { const s = text(li); li.replaceChildren(node("span", { textContent: s }), node("button", { type: "button", textContent: "Ask for this", ariaLabel: `Ask for this: ${s}`, onclick: () => draft(`I need this: ${/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1)}.`) })); }
+  for (const li of $$("#offers li")) { const s = text(li); li.replaceChildren(node("button", { type: "button", textContent: s, ariaLabel: `Ask for this: ${s}`, onclick: () => draft(`I need this: ${/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1)}.`) })); }
   write?.addEventListener("input", () => { note.textContent = "Opens your mail app with everything filled in."; });
   write?.addEventListener("submit", (e) => {
     e.preventDefault(); if (!msg.value.trim()) { note.textContent = "Write a message first."; msg.focus(); return; } if (!who.value.trim()) { note.textContent = "Add your name, so I know who is asking."; who.focus(); return; }
-    location.href = `${$('.ways a[href^="mailto:"]').getAttribute("href")}?subject=${encodeURIComponent(topic.value)}&body=${encodeURIComponent(`${msg.value.trim()}\n\n${who.value.trim()}`)}`; note.textContent = "Your mail app should be open now. If it is not, copy the address below.";
+    Ground?.send(); location.href = `${$('.ways a[href^="mailto:"]').getAttribute("href")}?subject=${encodeURIComponent(topic.value)}&body=${encodeURIComponent(`${msg.value.trim()}\n\n${who.value.trim()}`)}`; note.textContent = "Your mail app should be open now. If it is not, copy the address.";
   });
   $("#copyMail")?.addEventListener("click", async (e) => { const b = e.currentTarget, a = $("a", b.parentElement); try { await navigator.clipboard.writeText(text(a)); b.textContent = "Copied"; } catch { b.textContent = "Select it"; getSelection().selectAllChildren(a); } setTimeout(() => { b.textContent = "Copy"; }, 1800); });
 
-  /* ---------- how long the visitor was in there, and how long the browser really took ---------- */
+  /* ---------- light on the headings ----------
+     The bright net on the floor of a pool: light that falls through small waves and is bent together.
+     Every ray is followed once, on a tile whose edges fit each other. */
 
-  let since = 0, real = null; const spent = $("#spent"), push = $("#push"), count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  try { if (PerformanceObserver.supportedEntryTypes.includes("event")) new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId && push?.contains(e.target)) real = Math.max(real || 0, Math.round(e.duration)); }).observe({ type: "event", durationThreshold: 16, buffered: true }); } catch { /* not every browser measures clicks */ }
-  push?.addEventListener("click", () => { real ??= 0; });
-  if (spent && window.IntersectionObserver) new IntersectionObserver(([e]) => {
-    if (!since || !e.isIntersecting) return; const s = Math.round((performance.now() - since) / 1000), m = Math.floor(s / 60);
-    spent.textContent = `Time is running again. You spent ${[m && count(m, "minute"), (s % 60 || !m) && count(s % 60, "second")].filter(Boolean).join(" and ")} inside 200 milliseconds.${real == null ? "" : ` Your browser answered the real one in ${real ? `${real} ms` : "less than 16 ms"}.`}`;
-  }).observe(spent);
-
-  /* ---------- the menu, and links to a part of the page ---------- */
-
-  const menu = $("#menu"), nav = $("#nav"), shut = (back) => { if (!nav.classList.contains("is-open")) return; nav.classList.remove("is-open"); menu.setAttribute("aria-expanded", "false"); menu.textContent = "Menu"; if (back) menu.focus(); };
-  menu?.addEventListener("click", () => { if (nav.classList.contains("is-open")) return shut(); nav.classList.add("is-open"); menu.setAttribute("aria-expanded", "true"); menu.textContent = "Close"; });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") shut(true); }); addEventListener("pointerdown", (e) => { if (!e.target.closest("#bar")) shut(); });
-  addEventListener("click", (e) => {
-    const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return; const id = a.getAttribute("href").slice(1), el = id && document.getElementById(id); if (!el) return; e.preventDefault(); shut();
-    const land = () => { history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`); if (id !== "top") { el.tabIndex = -1; el.style.outline = "none"; el.focus({ preventScroll: true }); } };
-    // The big button plays the fall and the first scene, every other link goes there at once
-    if (a.id === "push" && Tour.touring && Tour.stops[0]) { scrollTo({ top: 0, behavior: "instant" }); Tour.play(Tour.stops[0].at + Tour.size.vh * 0.86, (whole) => { if (whole) land(); }); } else Tour.go(el, (whole) => { if (whole) land(); });
-  });
-
-  /* ---------- the loop ---------- */
-
-  const canvas = $("#stage"); let stage = null, beads = null, sharp = 1, slow = 0, last = 0, lost = false, back = false;
-  try { stage = Stage.open(canvas); } catch (e) { console.warn(e); } const small = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
-  if (stage) { beads = Beads.create(small ? 2400 : 4200); sharp = Math.min(devicePixelRatio || 1, small ? 2 : 1.75); } else $("#short")?.remove();
-  function size() { const { W, H } = Tour.size; stage?.size(W, H, sharp); }
-  function layout() { if (used) settle(); Tour.measure(); beads?.forget(); size(); }
-  function mode(on) { const able = !!stage && !lost; on = on && able; root.classList.toggle("gl", able && (on || !Tour.still.matches)); Tour.mode(on); layout(); }
-  $("#short")?.addEventListener("click", () => mode(!Tour.touring)); Race.ready = layout; for (const b of $$("[data-race]")) b.addEventListener("click", () => { shut(); if (stage) Race.open(b); });
-  // If the graphics card gives up, the page goes on without the flight until it is back
-  canvas.addEventListener("webglcontextlost", () => { back = Tour.touring; lost = true; mode(false); }); canvas.addEventListener("webglcontextrestored", () => { lost = false; mode(back); });
-  // While somebody reads and nothing moves, a third of the frames is enough. That is for the battery
-  let awake = 0, skip = 0; for (const e of ["pointermove", "pointerdown", "scroll", "keydown"]) addEventListener(e, () => { awake = performance.now(); }, { passive: true });
-  function tick(now) {
-    requestAnimationFrame(tick); const idle = Tour.touring && !Race.on && now - awake > 6000 && Tour.where.calm === 1; if (idle && ++skip % 3) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!since && scrollY > 8) since = now; root.classList.toggle("moved", scrollY > (Tour.touring ? innerHeight * 1.2 : 40));
-    if (Race.on) Race.frame(dt, now, stage, beads); else Tour.frame(dt, now, stage, beads);
-    // A slow computer gets fewer pixels, not fewer pictures
-    if (stage && !idle && (Tour.touring || Race.on)) { slow = slow * 0.95 + (dt > 0.024 ? 1 : 0) * 0.05; if (slow > 0.7 && sharp > 0.8) { sharp = Math.max(0.8, sharp * 0.8); slow = 0; size(); } }
+  function net(n = 256) {
+    const c = node("canvas", { width: n, height: n }), pen = c.getContext("2d"), pic = pen.createImageData(n, n), sum = new Float32Array(n * n), waves = [[1, 2], [2, -1], [3, 1], [-2, 3], [1, -4], [4, 3], [-5, 2], [3, -5]].map(([a, b], i) => [a, b, 0.0150 / Math.hypot(a, b) ** 0.55, i * 1.9]), T = Math.PI * 2;
+    for (let j = 0; j < n * 1.5; j++) for (let i = 0; i < n * 1.5; i++) { const x = i / n / 1.5, y = j / n / 1.5; let u = x, v = y; for (const [a, b, h, p] of waves) { const s = Math.cos((a * x + b * y) * T + p) * h; u += s * a * 0.5; v += s * b * 0.5; } const px = ((u % 1 + 1) % 1) * n, py = ((v % 1 + 1) % 1) * n, k = px | 0, l = py | 0, f = px - k, g = py - l, k1 = (k + 1) % n, l1 = (l + 1) % n; sum[l * n + k] += (1 - f) * (1 - g); sum[l * n + k1] += f * (1 - g); sum[l1 * n + k] += (1 - f) * g; sum[l1 * n + k1] += f * g; }
+    for (let i = 0; i < sum.length; i++) { const k = Math.min(1, Math.max(0, sum[i] / 2.25 - 0.55) * 0.42); pic.data.set([255, 255, 255, 255 * k], i * 4); } pen.putImageData(pic, 0, 0); return c;
   }
-  let wait = 0; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(layout, 120); });
-  let put = null; mode(!Tour.still.matches); const start = () => { const stayed = put == null || Math.abs(scrollY - put) < 4; layout(); const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (el && stayed) { scrollTo({ top: el.id === "top" ? 0 : el.getBoundingClientRect().top + scrollY, behavior: "instant" }); put = scrollY; } };
-  start(); document.fonts.load("900 100px Archivo").then(start, () => {}); addEventListener("load", layout); // The page is measured again when something in it grows, or when the typeface arrives late
-  if (window.ResizeObserver) { let seen = ""; const line = $("h1 .w"), eye = new ResizeObserver(() => { const now = `${root.scrollHeight} ${line?.offsetWidth}`; if (now !== seen) { seen = now; Tour.measure(); } }); eye.observe($("#main")); if (line) eye.observe(line); }
-  requestAnimationFrame(tick); clearTimeout(plain);
+  if (Sea) setTimeout(() => net().toBlob((b) => { if (b) root.style.setProperty("--net", `url(${URL.createObjectURL(b)})`); }), 900);
+
+  /* ---------- start ---------- */
+
+  const jump = () => { const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (el && scrollY < 4 && el.id !== "top") scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY), behavior: "instant" }); };
+  Sea?.start(); jump(); mark(); document.fonts?.ready.then(() => { Sea?.measure(); jump(); });
+  clearTimeout(plain); return { go };
 })();

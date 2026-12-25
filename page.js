@@ -1,7 +1,6 @@
 /* page.js
    Reads index.html: the jobs, the projects, the tools. Nothing about them is written down a
-   second time, so a change in the text reaches the tool list, the answers and the race by
-   itself. */
+   second time, so a change in the text reaches the rope, the bubbles and the answers by itself. */
 const Page = (() => {
   "use strict";
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -16,7 +15,7 @@ const Page = (() => {
   /* ---------- the jobs and the projects ---------- */
 
   const read = (el, kind) => ({
-    el, kind, name: text($("h2, h3, b", el)), draw: el.dataset.draw || "",
+    el, kind, name: text($("h2, h3, b", el)),
     meta: parts($(".meta", el)), lead: text($(".lead, a > span", el)), points: $$("li, p:not([class])", el).map(text), link: text($(".go", el)), next: text($(".next", el)),
     tools: text($(".built", el)).split(/\s*,\s*/).filter(Boolean),
   });
@@ -24,7 +23,7 @@ const Page = (() => {
   for (const j of jobs) j.year = (j.meta.match(/\b(?:19|20)\d\d\b/) || [String(new Date().getFullYear())])[0];
   // "June 2025 to September 2026" is 1 year 3 months. Without two dates to read, nothing is said
   const MONTHS = "january february march april may june july august september october november december".split(" "), months = (m, y) => +y * 12 + MONTHS.indexOf(m.toLowerCase());
-  for (const j of jobs) { const d = j.meta.match(new RegExp(`(${MONTHS.join("|")}) (\\d{4}) to (?:(${MONTHS.join("|")}) (\\d{4})|now)`, "i")), today = new Date(); if (!d) continue; const n = (d[3] ? months(d[3], d[4]) : today.getFullYear() * 12 + today.getMonth()) - months(d[1], d[2]), y = Math.floor(n / 12), m = n % 12, some = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : ""); j.span = `${[some(y, "year"), some(m, "month")].filter(Boolean).join(" ") || "New"}${d[3] ? "" : " so far"}`; }
+  for (const j of jobs) { const d = j.meta.match(new RegExp(`(${MONTHS.join("|")}) (\\d{4}) to (?:(${MONTHS.join("|")}) (\\d{4})|now)`, "i")), today = new Date(); if (!d) continue; const n = (d[3] ? months(d[3], d[4]) : today.getFullYear() * 12 + today.getMonth()) - months(d[1], d[2]), y = Math.floor(n / 12), m = n % 12, some = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : ""); j.months = Math.max(1, n); j.open = !d[3]; j.span = `${[some(y, "year"), some(m, "month")].filter(Boolean).join(" ") || "New"}${d[3] ? "" : " so far"}`; }
   // Does this job or project name this tool? Gives the line that says so, "" if the tool is
   // only in its list, title or link, and null if it is not there at all. "GitLab, GitHub" matches either one.
   const safe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
@@ -36,24 +35,24 @@ const Page = (() => {
   /* ---------- words in the text that are worked out from the jobs and the tools ---------- */
 
   const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"], counted = { jobs: COUNT[jobs.length] || jobs.length, teams: (COUNT[jobs.length] || String(jobs.length)).toLowerCase(), now: jobs[0]?.name, role: jobs[0]?.meta.split(",")[0], since: jobs.length ? Math.min(...jobs.map((j) => +j.year)) : null, tools: $$(".tools li").length };
-  for (const e of $$("[data-count]")) if (counted[e.dataset.count] != null) e.textContent = counted[e.dataset.count];
+  for (const e of $$("[data-count]")) if (counted[e.dataset.count] != null) { e.textContent = counted[e.dataset.count]; const next = e.nextSibling; if (/^(one|1)$/i.test(e.textContent) && next?.nodeType === 3) next.data = next.data.replace(/^(\s+\w+?)s\b/, "$1"); }   // one team, two teams
 
   /* ---------- every line of the page ----------
      Where it comes from, what it says, extra words it should be found by (data-also in the
      HTML) and how much it counts: a sentence is a better answer than a list. */
 
   const lines = [], add = (from, line, el = null, weight = 1, also = "") => { if (line) lines.push({ from, line, el, also: `${el?.closest("[data-also]")?.dataset.also || ""} ${also}`, weight }); };
-  for (const e of $$(".hero .lead, .about__say > p")) sentences(text(e)).forEach((s) => add("About", s, e));
+  for (const e of $$(".first .lead, .about__say > p")) sentences(text(e)).forEach((s) => add("About", s, e));
   for (const e of $$(".facts div")) add("About", `${text($("dt", e))}: ${text($("dd", e))}`, e, 0.8);
   for (const e of $$("#offers li")) add("What I can take on", text(e), e);
-  for (const e of $$("#experience > h2")) add("Experience", `${text(e)}.`, e);
+  for (const e of $$("#experience h2")) add("Experience", `${text(e)}.`, e);
   for (const j of jobs) { add(j.name, `${j.name}: ${j.meta}${j.span ? `. ${j.span[0].toUpperCase()}${j.span.slice(1)}.` : ""}`, $(".meta", j.el), 1, "long time"); j.points.filter((p) => p.split(" ").length > 3).forEach((p) => add(j.name, p, j.el)); }
   for (const p of projects) { add(p.name, p.lead, p.el); p.points.forEach((l) => add(p.name, l, p.el)); add(p.name, p.next, p.el, 0.9); }
   for (const p of places) if (p.tools.length) add(p.name, `Built with ${p.tools.join(", ")}`, p.el, 0.6);
   for (const e of $$(".repos li")) add("GitHub", `${text($("b", e))}: ${text($("a > span", e))}`, e);
   for (const e of $$(".school")) add("Education", parts(e), e);
   for (const e of $$(".tools")) add("Stack", `${text(e.previousElementSibling)}: ${$$("li", e).map(text).join(", ")}`, e, 0.9);
-  for (const e of $$("#contact > .lead")) add("Contact", sentences(text(e))[0], e);
+  for (const e of $$("#contact .head .lead")) add("Contact", sentences(text(e))[0], e);
   $$(".ways div").forEach((e, i) => add("Contact", `${text($("dt", e))}: ${text($("a", e))}`, e, i ? 0.9 : 1));   // the first way is the preferred one
 
   /* ---------- the search ----------
@@ -85,7 +84,7 @@ const Page = (() => {
   const toolIn = (s) => tools.find((t) => t.split(/\s*,\s*/).some((n) => new RegExp(`(^|[^a-z0-9])${safe(n)}(?![a-z0-9])`, "i").test(s))) || tools.find((t) => (s.toLowerCase().match(/[a-z]{5,}/g) || []).some((w) => t.toLowerCase().startsWith(w) && (!df.has(w) || stem(t.toLowerCase()) === w)));   // "postgres", but not a word with a meaning of its own on this page, like "graph"
   function answer(q) {
     const tool = toolIn(q);
-    if (tool) { const at = uses(tool), line = at.map((p) => mention(p, tool)).find(Boolean), names = at.map((p) => p.name); return at.length ? { say: `${/^(where|which|what)\b/i.test(q) ? "" : "Yes. "}${tool} is in ${few(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names)}.`, quote: line, from: at.find((p) => mention(p, tool) === line)?.name, el: at[0].el } : { say: `${tool} is on the tool list, but no job or project on this page uses it.`, el: $("#stack") }; }
+    if (tool) { const at = uses(tool), line = at.map((p) => mention(p, tool)).find(Boolean), names = at.map((p) => p.name); return at.length ? { places: at, say: `${/^(where|which|what)\b/i.test(q) ? "" : "Yes. "}${tool} is in ${few(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names)}.`, quote: line, from: at.find((p) => mention(p, tool) === line)?.name, el: at[0].el } : { say: `${tool} is on the tool list, but no job or project on this page uses it.`, el: $("#stack") }; }
     if (!words(q).length) return { say: lines[0].line, from: lines[0].from, el: lines[0].el };   // "who is …?" with nothing but the name
     const [best] = search(q); if (best && best.s > 0.16) { const l = lines[best.i]; return { say: l.line, from: l.from, el: l.el }; }
     return { none: true, say: `Nothing on this page answers that. Ask ${me.call} directly.`, el: $("#contact") };
