@@ -6,7 +6,7 @@ const Life = (() => {
   if (!GL || !Sea) return null;
   const { HEAD, TOOLS } = GL, { view, hand, clamp, mix } = Sea, { min, max, abs, sin, cos, exp, sqrt, hypot, floor, PI, random } = Math, F = 1500;
   // Something at the depth z, seen from the reader's place
-  const LENS = `const float F=${F}.; vec3 seen(vec3 p){ vec2 c=vec2(view.x*.5,view.y*.42); float k=F/(F-p.z); return vec3(c+(p.xy-c)*k,k); } vec4 spot(vec2 p){ return vec4(p.x/view.x*2.-1.,1.-p.y/view.y*2.,0.,1.); }`;
+  const LENS = `const float F=${F}.; vec3 seen(vec3 p){ vec2 c=pane.xy; float k=F/(F-p.z); return vec3(c+(p.xy-c)*k,k); } vec4 spot(vec2 p){ return vec4(p.x/view.x*2.-1.,1.-p.y/view.y*2.,0.,1.); }`;
   const FOG = `uniform vec4 tone[3]; vec3 murk(float y){ y/=view.y; return y<.5?mix(tone[0].rgb,tone[1].rgb,clamp(y*2.,0.,1.)):mix(tone[1].rgb,tone[2].rgb,clamp(y*2.-1.,0.,1.)); }`;
 
   /* ---------- fish ---------- */
@@ -27,27 +27,54 @@ const Life = (() => {
       vec3 c=mix(fish[0].rgb,fish[1].rgb,K.x); c=mix(c,vec3(1.,.93,.82),smoothstep(-.02,-.16,L.y)*(1.-L.z)*.75); c=mix(c,c*c*.55,smoothstep(.10,.24,L.y)*(1.-L.z)*.8);
       float eye=length((L.xy-vec2(.70,.045))*vec2(1.,1.)); if(L.z<.5&&side>.25){ c=mix(c,vec3(.98),smoothstep(.075,.055,eye)); c=mix(c,vec3(.01,.02,.04),smoothstep(.045,.028,eye)); }
       c*=lit*(.75+.55*water.w); c+=vec3(1.,.9,.75)*pow(max(dot(n,normalize(vec3(.25,-.75,.6))),0.),18.)*.55*water.w; vec3 m=murk(P.y); c=mix(c,m,clamp((90.-P.z)/760.,.0,.86)); o=vec4(c,1.); }`, "fish");
-  const school = Array.from({ length: MANY }, (_, i) => { const a = random() * 2 * PI, k = sqrt(random()); return { a, k, h: (random() * 2 - 1), x: 0, y: 0, z: 0, vx: 1, vy: 0, vz: 0, p: random() * 9, s: 9 + random() * 7 + (i % 23 === 0 ? 9 : 0), tint: random() < 0.72 ? random() * 0.25 : 0.75 + random() * 0.25, pace: 0.8 + random() * 0.5, fx: 1, fy: 0, fz: 0 }; });
-  let count = 0, heart = null, ordered = [], clear = [];
-  Sea.sizes.push(() => { clear = [...document.querySelectorAll("[data-clear]")].map((e) => { const r = e.getBoundingClientRect(); return { a: r.left - 18, b: r.right + 18, c: r.top + scrollY - 14, d: r.bottom + scrollY + 14 }; }).filter((r) => r.b - r.a > 40); });   // fish keep clear of words
-  function guide(dt, t) {   // the middle of the school follows the reader, but not into the dark
-    const deepest = lowest(520), y = room(clamp(view.cam + view.h * (0.60 + 0.16 * sin(t * 0.23)), Sea.surface + 150, max(Sea.surface + 200, deepest))), x = view.w * (0.5 + 0.40 * sin(t * 0.145 + 0.9)), z = 90 * sin(t * 0.19) - 60;
-    if (!heart) { heart = { x, y, z }; for (const f of school) { f.x = x + (random() - 0.5) * 700; f.y = y + (random() - 0.5) * 300; f.z = z + (random() - 0.5) * 300; } } heart.x = mix(heart.x, x, 1 - exp(-dt * 0.9)); heart.y = mix(heart.y, y, 1 - exp(-dt * 1.1)); heart.z = mix(heart.z, z, 1 - exp(-dt));
-  }
-  // On a phone the words fill the whole width. There the school keeps to the water between them
-  function room(y) { const wide = clear.filter((r) => r.a < 60 && r.b > view.w - 60).sort((p, q) => p.c - q.c), blocks = []; for (const r of wide) { const l = blocks[blocks.length - 1]; if (l && r.c < l.d + 130) l.d = max(l.d, r.d); else blocks.push({ c: r.c, d: r.d }); } const b = blocks.find((q) => y > q.c - 60 && y < q.d + 60); return b ? (y - b.c < b.d - y ? max(Sea.surface + 70, b.c - 74) : b.d + 74) : y; }
+  const school = Array.from({ length: MANY }, (_, i) => { const a = random() * 2 * PI, k = sqrt(random()); return { a, k, h: (random() * 2 - 1), x: 0, y: 0, z: 0, vx: 1, vy: 0, vz: 0, p: random() * 9, s: 9 + random() * 7 + (i % 23 === 0 ? 9 : 0), tint: random() < 0.72 ? random() * 0.25 : 0.75 + random() * 0.25, pace: 0.8 + random() * 0.5, fx: 1, fy: 0, fz: 0, off: false }; });
+  let count = 0, heart = null, ordered = [], wide = 0, tall = 0;
+
+  // The school keeps to open water, beside the words or between them. "clear" are the words, "blocks" the heights at which they leave no way past
+  let clear = [], blocks = []; const words = (x, y) => clear.some((r) => y > r.c - 40 && y < r.d + 40 && x > r.a && x < r.b);
   const lowest = (m) => { const s = Sea.stops; for (let i = 0; i < s.length - 1; i++) if (s[i + 1].m >= m) return mix(s[i].y, s[i + 1].y, clamp((m - s[i].m) / max(1, s[i + 1].m - s[i].m), 0, 1)); return s.length ? s[s.length - 1].y : 0; };
+  Sea.sizes.push(() => {
+    clear = [...document.querySelectorAll("[data-clear]")].map((e) => { const r = e.getBoundingClientRect(); return { a: r.left - 18, b: r.right + 18, c: r.top + scrollY - 14, d: r.bottom + scrollY + 14 }; }).filter((r) => r.b - r.a > 40);
+    const shut = view.w < 700 ? (y) => words(view.w * 0.5, y) : (y) => words(view.w * 0.25, y) && words(view.w * 0.75, y), end = lowest(620); blocks = [];
+    for (let y = 0; y < end; y += 16) if (shut(y)) { const l = blocks[blocks.length - 1]; if (l && y - l.d < 130) l.d = y; else blocks.push({ c: y, d: y }); }
+  });
+  const room = (y) => { const m = view.w < 700 ? 74 : 44, b = blocks.find((q) => y > q.c - m && y < q.d + m); return b ? (y - b.c < b.d - y ? max(Sea.surface + 70, b.c - m) : b.d + m) : y; };
+  const open_ = (y) => { const l = words(view.w * 0.25, y), r = words(view.w * 0.75, y); return l === r ? 0 : l ? 0.75 : 0.25; };   // words on one side only: the middle of the other one
+
+  // Can the reader see this fish? And one comes in from the side, out of sight whatever its depth
+  const seen = (f) => { const k = F / (F - f.z), x = view.w * 0.5 + (f.x - view.w * 0.5) * k, y = view.tall * 0.42 + (f.y - view.cam - view.top - view.tall * 0.42) * k; return x > -30 && x < view.w + 30 && y > -30 && y < view.tall + 30; };
+  const enter = (f, left) => { const x = 44 + f.k * 200; f.x = view.w * 0.5 + (left ? -1 : 1) * (view.w * 0.5 + x) * (F - f.z) / F; f.y = heart.y + f.h * tall * 0.6; f.vx = left ? 150 : -150; f.vy = f.vz = 0; f.fx = left ? 1 : -1; f.fy = f.fz = 0; };
+
+  // The middle of the school. It follows the reader, but at its own pace: nobody is chased when the page is scrolled fast.
+  // Past words it goes by swimming off to the side, and it comes in again where there is room
+  function guide(dt, t) {
+    const from = view.cam + view.top, to = from + view.tall, out = min(300, view.w * 0.32 + 60); let y = room(clamp(from + view.tall * (0.60 + 0.16 * sin(t * 0.23)), Sea.surface + 150, max(Sea.surface + 200, lowest(520))));   // not into the dark
+    const side = open_(y), x = view.w * (side ? side + 0.06 * sin(t * 0.17 + 0.9) : 0.5 + 0.40 * sin(t * 0.145 + 0.9)), z = 90 * sin(t * 0.19) - 60; wide = min(300, view.w * (side ? 0.16 : 0.24)); tall = min(150, view.tall * (view.w < 700 ? 0.10 : 0.17));
+    const line = side && clear.find((r) => x > r.a - 40 && x < r.b + 40 && y > r.c - 130 && y < r.d + 70); if (line) y = line.c - 150;   // not where a caption stands
+    const gone = heart && (heart.y < from - 120 || heart.y > to + 120); if (!heart || gone && view.still) { heart = { x, y, z }; for (const f of school) { aim(f, t); f.x = tx; f.y = ty; f.z = clamp(tz, -620, 260); f.fx = -sin(f.a); f.fz = cos(f.a); f.fy = 0; f.off = view.still && words(f.x, f.y); } return; }
+    if (view.still) return;
+    const left = heart.x < view.w / 2, there = side ? side < 0.5 : left, past = there !== left || blocks.some((b) => min(heart.y, y) < b.c && max(heart.y, y) > b.d);
+    if (gone || past && (abs(heart.x - view.w / 2) > view.w / 2 + 700 || !school.some((f, i) => i < count && seen(f)))) { heart.y = y; heart.x = there ? -out : view.w + out; for (const f of school) if (!seen(f)) enter(f, there); }
+    else if (past) heart.x += (left ? -200 : 200) * dt;
+    else { const most = heart.x < 0 || heart.x > view.w ? 260 : 150; heart.x += clamp((x - heart.x) * 0.9, -most, most) * dt; heart.y += clamp((y - heart.y) * 1.1, -110, 110) * dt; }
+    heart.z = mix(heart.z, z, 1 - exp(-dt));
+  }
+  let tx = 0, ty = 0, tz = 0;   // where a fish wants to be: on its own ring around the middle
+  function aim(f, t) { const a = f.a + t * 0.55 * f.pace, squeeze = 0.8 + 0.35 * sin(t * 0.31 + f.h * 2); tx = heart.x + cos(a) * wide * (0.35 + f.k * 0.9) * squeeze + sin(t * 0.7 + f.p) * 22; ty = heart.y + f.h * tall * (0.7 + 0.4 * sin(t * 0.27 + f.a)) + cos(t * 0.9 + f.p * 2) * 12 + sin(a * 2) * 26; tz = heart.z + sin(a) * 260 * (0.35 + f.k * 0.8); }
+
   Sea.step((dt) => {
     const t = view.time; if (!view.w) return; count = min(MANY, floor(view.w * view.h / (view.w < 700 ? 3300 : 2300))); guide(dt, t); if (heart.y < view.cam - 900 || heart.y > view.cam + view.h + 900) { ordered = []; return; }
-    const wide = min(300, view.w * 0.24), tall = min(150, view.h * (view.w < 700 ? 0.10 : 0.17)), hx = hand.x, hy = hand.y + view.cam, fear = hand.on ? 150 : 0;
-    for (let i = 0; i < count; i++) {
-      const f = school[i], a = f.a + t * 0.55 * f.pace, squeeze = 0.8 + 0.35 * sin(t * 0.31 + f.h * 2), tx = heart.x + cos(a) * wide * (0.35 + f.k * 0.9) * squeeze + sin(t * 0.7 + f.p) * 22, ty = heart.y + f.h * tall * (0.7 + 0.4 * sin(t * 0.27 + f.a)) + cos(t * 0.9 + f.p * 2) * 12 + sin(a * 2) * 26, tz = heart.z + sin(a) * 260 * (0.35 + f.k * 0.8);
-      let ax = (tx - f.x) * 3.1, ay = (ty - f.y) * 3.1, az = (tz - f.z) * 3.1; if (fear) { const dx = f.x - hx, dy = f.y - hy, d = hypot(dx, dy); if (d < fear) { const k = (1 - d / fear) ** 2 * 5200 / (d + 8) * 1.4; ax += dx * k; ay += dy * k; az += (f.z > 0 ? 1 : -1) * k * 20; } }
-      for (const r of clear) if (f.y > r.c && f.y < r.d && f.x > r.a && f.x < r.b) { const l = f.x - r.a, q = r.b - f.x, u = f.y - r.c, o = r.d - f.y, n = min(l + (r.a < 60 ? 900 : 0), q + (r.b > view.w - 60 ? 900 : 0), u, o), k = 900 + 14 * min(n, 160); if (n === u) ay -= k; else if (n === o) ay += k; else if (n === q + (r.b > view.w - 60 ? 900 : 0)) ax += k; else ax -= k; }
-      const drag = 1.9; f.vx += (ax - f.vx * drag) * dt; f.vy += (ay - f.vy * drag) * dt; f.vz += (az - f.vz * drag) * dt; const v = hypot(f.vx, f.vy, f.vz), most = 620; if (v > most) { f.vx *= most / v; f.vy *= most / v; f.vz *= most / v; } f.x += f.vx * dt; f.y += f.vy * dt; f.z = clamp(f.z + f.vz * dt, -620, 260); if (f.y < Sea.surface + 26) { f.y = Sea.surface + 26; f.vy = abs(f.vy) * 0.4; }
+    const from = view.cam + view.top, to = from + view.tall, near = heart.y > from - 130 && heart.y < to + 130, cx = view.w * 0.5, cy = from + view.tall * 0.42, hx = hand.x, hy = hand.y + view.cam, alarm = 1 - clamp((hand.rest - 0.5) / 1.2, 0, 1), fear = hand.on ? 46 + 104 * alarm : 0;   // they get used to a hand that lies still
+    if (!view.still) for (let i = 0; i < count; i++) {
+      const f = school[i]; f.off = false; if (near && (f.y < from - 60 || f.y > to + 60) && !seen(f)) enter(f, heart.x < cx); aim(f, t);
+      let ax = (tx - f.x) * 3.1, ay = (ty - f.y) * 3.1, az = (tz - f.z) * 3.1, most = 200; const pull = hypot(ax, ay, az); if (pull > 480) { ax *= 480 / pull; ay *= 480 / pull; az *= 480 / pull; }
+      const k = F / (F - f.z), sx = cx + (f.x - cx) * k, sy = cy + (f.y - cy) * k;   // the hand and the words are on the screen, so its place there counts
+      if (fear) { const dx = sx - hx, dy = sy - hy, d = hypot(dx, dy); if (d < fear) { most = 200 + 380 * alarm; const q = (1 - d / fear) ** 2 * 7280 / (d + 8); ax += dx * q; ay += dy * q; az += (f.z > 0 ? 1 : -1) * q * 20; } }
+      for (const r of clear) if (sy > r.c && sy < r.d && sx > r.a && sx < r.b) { const l = sx - r.a + (r.a < 60 ? 900 : 0), q = r.b - sx + (r.b > view.w - 60 ? 900 : 0), u = sy - r.c, o = r.d - sy, n = min(l, q, u, o), v = 900 + 14 * min(n, 160); if (n === u) ay -= v; else if (n === o) ay += v; else if (n === q) ax += v; else ax -= v; }
+      const drag = 1.9; f.vx += (ax - f.vx * drag) * dt; f.vy += (ay - f.vy * drag) * dt; f.vz += (az - f.vz * drag) * dt; const v = hypot(f.vx, f.vy, f.vz); if (v > most) { const q = 1 - (1 - most / v) * min(1, dt * 9); f.vx *= q; f.vy *= q; f.vz *= q; } f.x += f.vx * dt; f.y += f.vy * dt; f.z = clamp(f.z + f.vz * dt, -620, 260); if (f.y < Sea.surface + 26) { f.y = Sea.surface + 26; f.vy = abs(f.vy) * 0.4; }
       const turn = 1 - exp(-dt * 7), l = hypot(f.vx, f.vy * 0.75, f.vz) || 1; f.fx = mix(f.fx, f.vx / l, turn); f.fy = mix(f.fy, f.vy * 0.75 / l, turn); f.fz = mix(f.fz, f.vz / l, turn); f.p += dt * (5 + min(v, 400) * 0.045);
     }
-    ordered = school.slice(0, count).sort((a, b) => a.z - b.z);
+    ordered = school.slice(0, count).filter((f) => !f.off).sort((a, b) => a.z - b.z);
   });
   function swim(b, from, to) { if (!fishShader.check() || !ordered.length) return; let n = 0; const d = fishes.data; for (const f of ordered) { if (f.z < from || f.z >= to) continue; const y = f.y - view.cam; if (y < -60 || y > view.h + 60) continue; d.set([f.x, y, f.z, f.s, f.fx, f.fy, f.fz, f.p, f.tint], n++ * 9); } const { gl } = GL; gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); GL.use(fishShader, { ...b, fish: Life.paint }); GL.blend(null); fishes.draw(n); gl.disable(gl.CULL_FACE); }
   Sea.add("far", (b) => swim(b, -2000, 40)); Sea.add("near", (b) => swim(b, 40, 2000));
@@ -78,7 +105,7 @@ const Life = (() => {
   /* ---------- snow of the deep: fine dust that shows how fast one sinks ---------- */
 
   const FLAKES = 260, snow = GL.crowd(null, [4], FLAKES), snowShader = GL.program(`${HEAD} ${TOOLS} ${LENS} ${FOG} layout(location=0) in vec4 seed; out vec2 k; flat out vec3 C;
-    void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.; float z=mix(-900.,420.,seed.z), far=F/(F-z); vec2 p=vec2(seed.x*view.x+sin(view.w*.3+seed.w*40.)*26.,seed.y*view.y*1.1+view.w*(5.+seed.w*9.)-view.z*far); p.y=mod(p.y,view.y*1.1)-view.y*.05; float r=(1.+seed.w*1.7)*far; k=c;
+    void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.; float z=mix(-900.,420.,seed.z), far=F/(F-z); vec2 p=vec2(seed.x*view.x+sin(view.w*.3+seed.w*40.)*26.,seed.y*view.y*1.1+view.w*(5.+seed.w*9.)-(view.z+pane.w)*far+pane.w); p.y=mod(p.y,view.y*1.1)-view.y*.05; float r=(1.+seed.w*1.7)*far; k=c;
       float under=smoothstep(4.,60.,p.y-(water.x-view.z)); C=(murk(p.y)*1.9+vec3(.03,.06,.07))*under*(.35+.65*smoothstep(-900.,200.,z)); gl_Position=spot(p+c*r*1.8); }`, `${HEAD} in vec2 k; flat in vec3 C; out vec4 o; void main(){ float a=smoothstep(1.,.1,length(k)); o=vec4(C*a*a*.85,0.); }`, "snow");
   for (let i = 0; i < FLAKES; i++) snow.data.set([GL.chance(), GL.chance(), GL.chance(), GL.chance()], i * 4);
   Sea.add("near", (b) => { if (!snowShader.check()) return; GL.use(snowShader, b); GL.blend("over"); snow.draw(min(FLAKES, floor(view.w * view.h / 5200))); });
@@ -95,11 +122,11 @@ const Life = (() => {
     const v = hypot(hand.vx, hand.vy); if (deep > 0.03 && v > 1.5) for (let n = min(5, v / 7) * deep; n > 0; n--) if (random() < n) spark(hand.x - hand.vx * random(), hand.y + view.cam - hand.vy * random(), hand.vx * 8, hand.vy * 8);
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; if (s.t > s.long) { sparks.splice(i, 1); continue; } s.vx *= 1 - dt * 2.2; s.vy = s.vy * (1 - dt * 2.2) - 6 * dt; s.x += (s.vx + 12 * sin(s.t * 5 + s.hue * 20)) * dt; s.y += s.vy * dt; } for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].t += dt) > 1.1) rings.splice(i, 1);
   });
-  addEventListener("pointerdown", (e) => { if (view.still || e.button || e.clientY < Sea.surface - view.cam) return; ring(e.clientX, e.clientY + view.cam); }, { passive: true });
+  Sea.tap((e) => { if (!view.still && e.clientY + scrollY > Sea.surface) ring(e.clientX, e.clientY + scrollY); });
   Sea.add("near", (b) => {
     if (!sparkShader.check()) return; let n = 0; if (torch > 0.02) flash.data.set([hand.x, hand.y, 250, torch, -1, 0], n++ * 6); for (const r of rings) { const k = 1 - (1 - r.t / 1.1) ** 3; flash.data.set([r.x, r.y - view.cam, (12 + r.most * k) / 0.86, (1 - r.t / 1.1) ** 1.5, 2, 0], n++ * 6); }
     for (const s of sparks) { const k = s.t / s.long; flash.data.set([s.x, s.y - view.cam, s.r, min(1, s.t * 14) * (1 - k) ** 1.4 * (0.7 + 0.3 * sin(s.t * 30 + s.hue * 50)), s.hue, 0], n++ * 6); } if (n) { GL.use(sparkShader, b); GL.blend("over"); flash.draw(n); }
   });
 
-  return { spark, ring, bubble, burst, drop, bubbles, drops, LENS, FOG, paint: new Float32Array(8) };
+  return { spark, ring, bubble, burst, drop, bubbles, drops, get fish() { return ordered; }, LENS, FOG, paint: new Float32Array(8) };
 })();

@@ -11,7 +11,7 @@ const Rope = (() => {
 
   for (const j of jobs) if (j.months) j.el.style.setProperty("--months", j.months);   // a longer time is a longer piece of rope
   Sea.sizes.push(() => {
-    const box = list.getBoundingClientRect(), room = parseFloat(getComputedStyle(list.firstElementChild).paddingLeft) || 0, last = $(".school")?.getBoundingClientRect(), s = getComputedStyle(document.documentElement); x0 = box.left + min(room * 0.36, 82); R = room < 100 ? 4.4 : 6;
+    const box = list.getBoundingClientRect(), room = parseFloat(getComputedStyle(list.firstElementChild).paddingLeft) || 0, last = $(".school")?.getBoundingClientRect(), s = getComputedStyle(document.documentElement); x0 = box.left + min(room * 0.36, 82); R = room < 100 ? 3.7 : 6;
     top = box.top + scrollY + (room < 100 ? -8 : 0); end = (last ? last.top + last.height * 0.5 : box.bottom) + scrollY + R * 3; paint = new Float32Array(["--rope-1", "--rope-2", "--lamp"].flatMap((c) => [...Sea.rgb(s.getPropertyValue(c)), 1]));
     lamps = jobs.map((j, i) => { const h = $("h2, h3", j.el).getBoundingClientRect(); return { y: h.top + scrollY + h.height / 2, on: lamps[i]?.on || 0, lit: lamps[i]?.lit || 0 }; });
     knots = jobs.flatMap((j, i) => { const n = j.months || 0, a = lamps[i].y + R * 6, b = (lamps[i + 1]?.y ?? end - R * 13) - R * 6; return Array.from({ length: n }, (_, k) => ({ y: a + (b - a) * (k + 0.5) / n, job: i })); });
@@ -22,7 +22,7 @@ const Rope = (() => {
 
   Sea.step((dt) => {
     seen = top < view.cam + view.h + 260 && end > view.cam - 260; if (!seen) return;
-    for (const l of lamps) { const go = l.y - view.cam < view.h * 0.74; if (go && !l.on) l.lit = view.still ? 9 : 0; l.on = go ? 1 : 0; l.lit = go ? l.lit + dt : 0; l.glow = go ? min(1, l.lit * 1.6) * (l.lit > 0.1 && l.lit < 0.17 || l.lit > 0.27 && l.lit < 0.31 ? 0.15 : 1) : max(0, (l.glow || 0) - dt * 3); }
+    for (const l of lamps) { const go = l.y - view.cam - view.top < view.tall * 0.74; if (go && !l.on) l.lit = view.still ? 9 : 0; l.on = go ? 1 : 0; l.lit = go ? l.lit + dt : 0; l.glow = go ? min(1, l.lit * 1.6) * (l.lit > 0.1 && l.lit < 0.17 || l.lit > 0.27 && l.lit < 0.31 ? 0.15 : 1) : max(0, (l.glow || 0) - dt * 3); }
     if (view.still) { off.fill(0); pace.fill(0); return; }
     const t = view.time, L = (end - top) / N, steps = 3, h = dt / steps, c = min((760 / L) ** 2, 0.5 / (h * h || 1)), hy = hand.y + view.cam;
     for (let s = 0; s < steps; s++) { for (let i = 1; i < N; i++) { const y = top + i * L; let a = c * (off[i - 1] - 2 * off[i] + off[i + 1]) - off[i] * 4 - pace[i] * 1.5 + 62 * sin(y * 0.0021 + t * 0.6) + 34 * sin(y * 0.0052 - t * 0.93); if (hand.on && abs(y - hy) < 60) { const dx = x0 + off[i] - hand.x, near = 44 - abs(dx); if (near > 0) a += (sign(dx || 1) * near * 95 + hand.vx * 130) * (1 - abs(y - hy) / 60); } pace[i] += a * h; } for (let i = 1; i < N; i++) off[i] = clamp(off[i] + pace[i] * h, -70, 70); }

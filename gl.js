@@ -12,7 +12,8 @@ const GL = (() => {
 
   const HEAD = `#version 300 es
     precision highp float; precision highp sampler2DArray;
-    uniform vec4 view;    // width, height, how far the page is scrolled, seconds
+    uniform vec4 view;    // the picture: width, height, where its upper edge lies on the page; and the seconds
+    uniform vec4 pane;    // the window in it: the point the reader looks at (x, y), its height, where it begins
     uniform vec4 water;   // height of the still surface on the page, where the sun is (x, y), how bright the day still is here
     uniform sampler2D noise, wave;`;
   // Soft noise out of a small picture of chance. Cheaper than working it out

@@ -44,7 +44,7 @@ const Ice = (() => {
     void main(){
       float edge=top(at.x), under=smoothstep(-.6,.6,at.y-edge);
       vec2 px=at; if(under>.5){ px.x=view.x*.5+(at.x-view.x*.5)/1.026; px+=vec2(sin(at.y*.045+view.w*1.7+at.x*.01),cos(at.x*.05-view.w*1.3))*1.6*smoothstep(0.,40.,at.y-edge); }   // water bends what is in it
-      vec3 eye=vec3(view.x*.5,min(view.y*.42,water.x-view.z),1500.), d=normalize(vec3(px,0.)-eye); vec3 k=cos(T.xyz), j=sin(T.xyz);
+      vec3 eye=vec3(pane.x,min(pane.y,water.x-view.z),1500.), d=normalize(vec3(px,0.)-eye); vec3 k=cos(T.xyz), j=sin(T.xyz);
       R=mat3(k.z,0.,-j.z, 0.,1.,0., j.z,0.,k.z)*mat3(1.,0.,0., 0.,k.y,j.y, 0.,-j.y,k.y)*mat3(k.x,j.x,0., -j.x,k.x,0., 0.,0.,1.);
       vec3 a=transpose(R)*(eye-vec3(S.xy,0.)), r=transpose(R)*d, p=a, best=a; float t=(a.z-M.x-2.)/-r.z, last=(a.z+M.x+2.)/-r.z, s, m=1e5;
       for(int i=0;i<34;i++){ p=a+r*t; s=solid(p); if(s<m){ m=s; best=p; } if(s<.35||t>last) break; t+=max(s*.92,.3); }
@@ -63,7 +63,7 @@ const Ice = (() => {
       vec3 through=lens*exp(-thick*vec3(1.3,.50,.22)); float back=pow(max(dot(d,normalize(vec3(water.yz,-900.)-vec3(at,0.))),0.),10.); vec3 light=back*sky[0].rgb*exp(-thick*1.3)*1.9;
       vec3 over=mix(through,snow,.76+up*.2-crack*.35)+light+f*mix(sky[3].rgb*1.6+.10,sky[1].rgb*1.5,smoothstep(-.3,.6,mirror.x*sign(to.x)))*1.1+vec3(1.,.92,.8)*pow(max(dot(mirror,to),0.),40.)*1.6;
       // below: light that has come down through the water, a net of it on the faces, and a glow from inside
-      float low=max(at.y-edge,0.), day=exp(-low/(view.y*.80)); vec3 aqua=mix(deep.rgb,glow.rgb,day*day); float lace=net(p.xy/S.w*3.1+vec2(T.w*1.7,p.z/S.w*2.),view.w*.75);
+      float low=max(at.y-edge,0.), day=exp(-low/(pane.z*.80)); vec3 aqua=mix(deep.rgb,glow.rgb,day*day); float lace=net(p.xy/S.w*3.1+vec2(T.w*1.7,p.z/S.w*2.),view.w*.75);
       vec3 blue=mix(lens*vec3(.72,1.,1.10)*exp(-thick*vec3(1.1,.30,.10)),aqua*(.40+.80*up+.50*sunny+.42*exp(-thick*2.2)),.56)+aqua*lace*(.22+.9*up)*day+f*aqua*1.5+vec3(.75,1.,1.)*pow(up,3.)*.35*day;
       float wet=smoothstep(14.,0.,edge-at.y)*(1.-under); over=mix(over,over*vec3(.66,.82,.92),wet);
       o=vec4(mix(over,blue,under),1.)*cover; }`;
@@ -89,7 +89,7 @@ const Ice = (() => {
     }
   }
   function draw(behind, set, top) {
-    if (!program.check()) return; let n = 0; const d = crowd.data; for (const l of letters) { const y = top + l.rest + l.y; if (y + l.h < -80 || y - l.h > innerHeight + 80) continue; d.set([l.x, y, l.w, l.h, l.a, l.nod, l.look, l.cut.layer, l.h * 0.17, l.glow], n++ * 10); } if (!n) return;
+    if (!program.check()) return; let n = 0; const d = crowd.data; for (const l of letters) { const y = top + l.rest + l.y; if (y + l.h < -80 || y - l.h > set.view[1] + 80) continue; d.set([l.x, y, l.w, l.h, l.a, l.nod, l.look, l.cut.layer, l.h * 0.17, l.glow], n++ * 10); } if (!n) return;
     GL.use(program, { ...set, behind, maps }); GL.blend("over"); crowd.draw(n);
   }
   return { set, float, draw, spread, get letters() { return letters; }, ready: () => program.check() };

@@ -4,9 +4,9 @@
 const Cave = (() => {
   "use strict";
   const el = document.getElementById("cave"); if (!GL || !Ice || !Life || !Creatures || !el) return null;
-  const { $ } = Page, { HEAD, TOOLS } = GL, { view, clamp, mix } = Sea, { min, max, abs, sin, exp, sqrt, floor, round, hypot, random } = Math, K = 5, say = $("#caveSay");
-  let W = 0, H = 0, box = { x: 0, y: 0 }, cell = 18, used = 0, GW = 0, GH = 0, rock = null, far = null, start = null, goal = null, dist = null, flows = [], light = null, state = "ready", pings = 0, knocks = 0, took = 0, clock = 0, won = 0, woke = false, dirty = false;
-  const boat = { x: 0, y: 0, vx: 0, vy: 0, yaw: 1.05, ax: 1, ay: 0, mood: 0 }, keys = new Set(), aim = { on: false, x: 0, y: 0 }, waves = [{ at: -99 }, { at: -99 }], sub = Creatures.portrait("boat");
+  const { $, node } = Page, { HEAD, TOOLS } = GL, { view, clamp, mix } = Sea, { min, max, abs, sin, exp, sqrt, floor, round, hypot, random } = Math, K = 5, say = $("#caveSay");
+  let W = 0, H = 0, box = { x: 0, y: 0 }, cell = 18, used = 0, GW = 0, GH = 0, rock = null, far = null, start = null, goal = null, dist = null, flows = [], light = null, state = "ready", pings = 0, knocks = 0, took = 0, clock = 0, won = 0, woke = false, dirty = false, playing = false, stuck = 0;
+  const boat = { x: 0, y: 0, vx: 0, vy: 0, yaw: 1.05, ax: 1, ay: 0, mood: 0, beat: 0 }, keys = new Set(), aim = { on: false, x: 0, y: 0 }, waves = [{ at: -99 }, { at: -99 }], sub = Creatures.portrait("boat");
 
   /* ---------- digging ---------- */
 
@@ -44,37 +44,50 @@ const Cave = (() => {
 
   /* ---------- the rules ---------- */
 
-  const hint = () => (matchMedia("(pointer: coarse)").matches ? "Tap to ping, then hold and steer." : "Click to ping. The submarine follows your pointer."), some = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, tell = (s) => { say.textContent = s; };
-  function fresh() { dig(); Object.assign(boat, { x: start.x, y: start.y, vx: 0, vy: 0, ax: goal.x > start.x ? 1 : -1, ay: 0 }); state = "ready"; pings = knocks = took = won = 0; waves[0].at = waves[1].at = -99; aim.on = false; el.classList.remove("is-on"); tell(hint()); Sea.next(); }
+  const hint = () => (matchMedia("(pointer: coarse)").matches ? "Ping to see. Steer with the stick, or tap where to go." : "Click to ping. The submarine follows your pointer."), some = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, tell = (s) => { say.textContent = s; };
+  function fresh() { dig(); Object.assign(boat, { x: start.x, y: start.y, vx: 0, vy: 0, ax: goal.x > start.x ? 1 : -1, ay: 0 }); state = "ready"; pings = knocks = took = won = 0; waves[0].at = waves[1].at = -99; aim.on = false; tell(hint()); Sea.next(); }
   function ring() { const w = waves[0].at < waves[1].at ? waves[0] : waves[1], i = waves.indexOf(w); w.at = clock; flows[i].set(flow(boat.x, boat.y)); boat.mood = 1; Sea.next(); }
-  function ping() { if (state === "done") return fresh(), ring(); state = "on"; used = clock; el.classList.add("is-on"); pings++; ring(); tell(`${some(pings, "ping")} so far. Steer to the red light.`); }
+  const buzz = (n) => { try { navigator.vibrate?.(n); } catch {} };
+  function begin() { if (state === "done") { fresh(); ring(); } if (state === "ready") { state = "on"; tell("Find the red light."); } used = clock; Sea.next(); }
+  function ping() { if (state === "done") return fresh(), ring(); state = "on"; used = clock; pings++; ring(); buzz(14); tell(`${some(pings, "ping")} so far. Steer to the red light.`); }
   function finish() {
-    state = "done"; el.classList.remove("is-on"); aim.on = false; let best = pings; try { best = min(pings, +localStorage.getItem("cave") || 99); localStorage.setItem("cave", best); } catch {} const time = some(max(1, round(took)), "second");
+    state = "done"; aim.on = false; buzz([30, 60, 30, 60, 90]); let best = pings; try { best = min(pings, +localStorage.getItem("cave") || 99); localStorage.setItem("cave", best); } catch {} const time = some(max(1, round(took)), "second");
     tell(`Back up, with ${some(pings, "ping")} in ${time}. ${pings < 3 ? "You could take my next shift." : pings < 6 ? "Well steered." : "It runs again, and that is what counts."}${best < pings ? ` Your best is ${some(best, "ping")}.` : ""}`);
   }
-  const place = (e) => { const r = el.getBoundingClientRect(); aim.x = (e.clientX - r.left) / cell; aim.y = (e.clientY - r.top) / cell; }; let down = null;
-  el.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); el.focus({ preventScroll: true }); place(e); used = clock; down = { x: e.clientX, y: e.clientY, t: performance.now(), touch: e.pointerType !== "mouse", moved: false }; if (!down.touch) { ping(); aim.on = true; } else if (state === "on") { aim.on = true; el.setPointerCapture?.(e.pointerId); } Sea.next(); });
-  el.addEventListener("pointermove", (e) => { place(e); if (e.pointerType === "mouse") { aim.on = state === "on"; } else if (down) { if (hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true; } Sea.next(); });
-  for (const type of ["pointerup", "pointercancel"]) el.addEventListener(type, (e) => { if (e.pointerType !== "mouse") { if (type === "pointerup" && down && !down.moved && performance.now() - down.t < 320) ping(); aim.on = false; } down = null; }); el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") aim.on = false; });
+  const mouse = (e) => e.pointerType === "mouse", place = (e) => { const r = el.getBoundingClientRect(); aim.x = (e.clientX - r.left) / cell; aim.y = (e.clientY - r.top) / cell; };
+  el.addEventListener("pointerdown", (e) => { if (e.button || !mouse(e)) return; e.preventDefault(); el.focus({ preventScroll: true }); place(e); ping(); aim.on = true; aim.till = 0; Sea.next(); });
+  el.addEventListener("pointermove", (e) => { if (!mouse(e)) return; place(e); aim.on = state === "on"; aim.till = 0; Sea.next(); }); el.addEventListener("pointerleave", (e) => { if (mouse(e)) aim.on = false; });
+
+  /* ---------- the same with two thumbs ----------
+     A stick, and next to it the ping. A tap in the cave says where to go. A finger that moves over the cave scrolls the page */
+
+  const stick = { on: false, x: 0, y: 0 }, go = $("#caveGo"), pad = node("div", { className: "pad", ariaHidden: "true" }, node("i")), knob = pad.firstChild, mark = node("i", { className: "cave__mark" }); go?.prepend(pad); el.append(mark);
+  function lean(e) { const r = pad.getBoundingClientRect(), R = r.width * 0.31, x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R, l = max(1, hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${(stick.x * R).toFixed(1)}px,${(stick.y * R).toFixed(1)}px)`; Sea.next(); }
+  const loose = () => { stick.on = false; stick.x = stick.y = 0; knob.style.transform = ""; pad.classList.remove("is-held"); };
+  pad.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} stick.on = true; aim.on = false; pad.classList.add("is-held"); begin(); lean(e); show(); });
+  pad.addEventListener("pointermove", (e) => { if (stick.on) lean(e); }); for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(type, loose); pad.addEventListener("contextmenu", (e) => e.preventDefault());
+  Sea.tap((e) => { if (mouse(e) || !el.contains(document.elementFromPoint(e.clientX, e.clientY))) return; begin(); place(e); aim.on = true; aim.till = clock + 7; stuck = 0; mark.style.left = `${aim.x * cell}px`; mark.style.top = `${aim.y * cell}px`; mark.classList.remove("is-on"); void mark.offsetWidth; mark.classList.add("is-on"); show(); });
+  // The whole game belongs on the screen while it is played
+  function show() { const box_ = $("#play") || el, r = box_.getBoundingClientRect(), tall = innerHeight; if (r.top >= 0 && r.bottom <= tall) return; const top = r.height > tall - 16 ? r.top - 8 : r.bottom > tall ? r.bottom - tall + 10 : r.top - 10; scrollBy({ top, behavior: view.still ? "instant" : "smooth" }); }
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
-  el.addEventListener("keydown", (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[k] && !e.metaKey && !e.ctrlKey) { e.preventDefault(); keys.add(k); if (state === "ready") { state = "on"; el.classList.add("is-on"); } Sea.next(); } else if (k === " " || k === "Enter") { e.preventDefault(); if (!e.repeat) ping(); } }); addEventListener("keyup", (e) => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }); el.addEventListener("blur", () => keys.clear());
-  $("#cavePing")?.addEventListener("click", ping); $("#caveNew")?.addEventListener("click", () => { fresh(); ring(); });
+  el.addEventListener("keydown", (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[k] && !e.metaKey && !e.ctrlKey) { e.preventDefault(); keys.add(k); begin(); } else if (k === " " || k === "Enter") { e.preventDefault(); if (!e.repeat) ping(); } }); addEventListener("keyup", (e) => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }); el.addEventListener("blur", () => keys.clear());
+  let pressed = -1e4; $("#cavePing")?.addEventListener("pointerdown", (e) => { if (mouse(e)) return; pressed = performance.now(); ping(); show(); }); $("#cavePing")?.addEventListener("click", () => { if (performance.now() - pressed > 900) ping(); });
+  $("#caveNew")?.addEventListener("click", () => { fresh(); ring(); });
 
   /* ---------- every step ---------- */
 
   Sea.sizes.push(() => { const r = el.getBoundingClientRect(); box = { x: r.left, y: r.top + scrollY }; if (abs(r.width - W) < 2 && abs(r.height - H) < 2) return; W = r.width; H = r.height; if (W < 60 || H < 60) return; cell = clamp(W / 70, 13.5, 18.5); GW = max(18, round(W / cell)); GH = max(16, round(H / cell)); cell = W / GW; dirty = true; });
   const on = () => W > 60 && box.y < view.cam + view.h + 40 && box.y + H > view.cam - 40;
   Sea.step((dt) => {
-    // A finger that has not played for a while scrolls the page again. A tap goes on with the game
-    if (aim.on) used = clock; else if (clock - used > 8) el.classList.remove("is-on");
-    if (!on()) return; if (dirty) { dirty = false; fresh(); } if (!far) return; clock += dt; const busy = state === "on" || clock - max(waves[0].at, waves[1].at) < 5 || (state === "done" && won < 0.999); if (busy) Sea.next();
-    if (!woke && box.y + H * 0.45 < view.cam + view.h) { woke = true; ring(); }   // the first look is free
-    let fx = 0, fy = 0; if (state === "on") { took += dt; for (const k of keys) { fx += WAY[k][0]; fy += WAY[k][1]; } if (fx || fy) { const l = hypot(fx, fy); fx /= l; fy /= l; } else if (aim.on) { const dx = aim.x - boat.x, dy = aim.y - boat.y, l = hypot(dx, dy); if (l > 0.5) { const k = min(1, l / 3.2); fx = dx / l * k; fy = dy / l * k; } } }
+    const here = on(), now = here && state === "on" && clock - used < 20; if (now !== playing) { playing = now; document.documentElement.classList.toggle("is-playing", now); }   // what lies over the page makes room for the game
+    if (!here) return; if (aim.on || stick.on || keys.size) used = clock; if (playing) Sea.wake(); if (dirty) { dirty = false; fresh(); } if (!far) return; clock += dt; const busy = state === "on" || clock - max(waves[0].at, waves[1].at) < 5 || (state === "done" && won < 0.999); if (busy) Sea.next();
+    if (!woke && box.y + H * 0.45 < view.cam + view.top + view.tall) { woke = true; ring(); }   // the first look is free
+    let fx = 0, fy = 0; if (state === "on") { took += dt; for (const k of keys) { fx += WAY[k][0]; fy += WAY[k][1]; } if (fx || fy) { const l = hypot(fx, fy); fx /= l; fy /= l; } else if (stick.on) { if (hypot(stick.x, stick.y) > 0.14) { fx = stick.x; fy = stick.y; } } else if (aim.on) { const dx = aim.x - boat.x, dy = aim.y - boat.y, l = hypot(dx, dy); if (l > 0.5) { const k = min(1, l / 3.2); fx = dx / l * k; fy = dy / l * k; } if (aim.till) { stuck = hypot(boat.vx, boat.vy) < 1.2 ? stuck + dt : 0; if (l < 0.8 || clock > aim.till || stuck > 0.9) aim.on = false; } } }
     const steps = 3, h = dt / steps, R = 1.12; for (let s = 0; s < steps; s++) {
       boat.vx += (fx * 36 - boat.vx * 3.3) * h; boat.vy += (fy * 36 - boat.vy * 3.3) * h; boat.x += boat.vx * h; boat.y += boat.vy * h; const d = D(boat.x, boat.y);
-      if (d < R) { const e = 0.35, gx = D(boat.x + e, boat.y) - D(boat.x - e, boat.y), gy = D(boat.x, boat.y + e) - D(boat.x, boat.y - e), l = hypot(gx, gy) || 1, nx = gx / l, ny = gy / l, v = boat.vx * nx + boat.vy * ny; boat.x += nx * (R - d); boat.y += ny * (R - d); if (v < 0) { boat.vx -= nx * v * 1.4; boat.vy -= ny * v * 1.4; if (v < -4) { knocks++; Life.burst(box.x + (boat.x - nx) * cell, box.y + (boat.y - ny) * cell, 3, 6); } } }
+      if (d < R) { const e = 0.35, gx = D(boat.x + e, boat.y) - D(boat.x - e, boat.y), gy = D(boat.x, boat.y + e) - D(boat.x, boat.y - e), l = hypot(gx, gy) || 1, nx = gx / l, ny = gy / l, v = boat.vx * nx + boat.vy * ny; boat.x += nx * (R - d); boat.y += ny * (R - d); if (v < 0) { boat.vx -= nx * v * 1.4; boat.vy -= ny * v * 1.4; if (v < -4) { knocks++; buzz(8); Life.burst(box.x + (boat.x - nx) * cell, box.y + (boat.y - ny) * cell, 3, 6); } } }
     }
-    const v = hypot(boat.vx, boat.vy), k = 1 - exp(-dt * 5); if (v > 0.8) { boat.ax += (boat.vx / v - boat.ax) * k; boat.ay += (boat.vy / v - boat.ay) * k; } if (abs(boat.vx) > 1) boat.side = boat.vx > 0 ? 1 : -1; boat.yaw += ((boat.side ?? 1) * 1.12 - boat.yaw) * (1 - exp(-dt * 5)); boat.mood += ((v > 1 ? 0.5 : 0) - boat.mood) * (1 - exp(-dt * 2)); won += ((state === "done" ? 1 : 0) - won) * (1 - exp(-dt * 1.7));
+    const v = hypot(boat.vx, boat.vy), k = 1 - exp(-dt * 5); if (v > 0.8) { boat.ax += (boat.vx / v - boat.ax) * k; boat.ay += (boat.vy / v - boat.ay) * k; } if (abs(boat.vx) > 1) boat.side = boat.vx > 0 ? 1 : -1; boat.yaw += ((boat.side ?? 1) * 1.12 - boat.yaw) * (1 - exp(-dt * 5)); boat.mood += ((v > 1 ? 0.5 : 0) - boat.mood) * (1 - exp(-dt * 2)); boat.beat += dt * (1 + boat.mood * 2.6); won += ((state === "done" ? 1 : 0) - won) * (1 - exp(-dt * 1.7));
     if (state === "on" && hypot(boat.x - goal.x, boat.y - goal.y) < 2) { finish(); ring(); Life.burst(box.x + goal.x * cell, box.y + goal.y * cell, 16, 30); }
   });
 
@@ -103,7 +116,7 @@ const Cave = (() => {
   Sea.add("near", (b) => {
     if (!on() || !far || !rays.check() || !scene.check() || !sub.ready()) return; const beat = state === "done" ? 0.9 : 0.30 + 0.70 * exp(-((clock * 0.95) % 1) * 2.6), a = hypot(boat.ax, boat.ay) || 1, set = { ...b, box: [box.x, box.y - view.cam, W, H], grid: [GW, GH, cell, view.w < 821 ? 26 : 32], dist, pos: [boat.x, boat.y + (view.still ? 0 : 0.12 * sin(clock * 1.6)), boat.ax / a, boat.ay / a], goal: [goal.x, goal.y, won, beat], state: [won, 0, 0, 0] };
     const lw = round(W * 0.6), lh = round(H * 0.6); if (!light) light = GL.picture(lw, lh); else light.size(lw, lh); light.into(); GL.blend(null); GL.use(rays, set); GL.quad();
-    const pic = sub.draw(b, clamp(round(cell * 7 * view.dpr / 16) * 16, 64, 320), { turn: [boat.yaw, 0.10 + clamp(boat.vy * 0.022, -0.3, 0.3) * 0.6, clamp(-boat.vy * 0.045, -0.42, 0.42) * (boat.side ?? 1)], mood: boat.mood, look: [boat.ax * 0.5, -boat.ay * 0.5], murk: [0.02 + won * 0.05, 0.05 + won * 0.08, 0.09 + won * 0.1], day: 0.12 + won * 0.3 });
+    const pic = sub.draw(b, clamp(round(cell * 7 * view.dpr / 16) * 16, 64, 320), { turn: [boat.yaw, 0.10 + clamp(boat.vy * 0.022, -0.3, 0.3) * 0.6, clamp(-boat.vy * 0.045, -0.42, 0.42) * (boat.side ?? 1)], mood: boat.mood, look: [boat.ax * 0.5, -boat.ay * 0.5], murk: [0.02 + won * 0.05, 0.05 + won * 0.08, 0.09 + won * 0.1], day: 0.12 + won * 0.3, beat: boat.beat });
     Sea.onto(); GL.use(scene, { ...set, light, flowA: flows[0], flowB: flows[1], boat: pic, wave_: [clock - waves[0].at, clock - waves[1].at, 0, 0] }); GL.blend("over"); GL.quad();
   });
   return { fresh, ping, boat, flow, room: D, get state() { return state; }, get goal() { return goal; }, get start() { return start; }, get size() { return { GW, GH, cell }; } };

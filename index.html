@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Mohd Sakib, software engineer: what’s under the surface</title>
   <meta name="description" content="Portfolio of Mohd Sakib, a software engineer in New Delhi who builds scalable APIs, event-driven platforms, RAG agents and fine-tuned LLM chatbots in Python." />
   <meta name="author" content="Mohd Sakib" />
@@ -66,7 +66,7 @@
 </head>
 <body>
   <a class="skip" href="#work">Skip to the work</a>
-  <canvas class="stage" id="sea" aria-hidden="true"></canvas>
+  <div class="stage" aria-hidden="true"><canvas id="sea"></canvas></div>
 
   <header class="bar" id="bar">
     <!-- data-call: the short name the page uses for you -->
@@ -78,6 +78,7 @@
       <a href="#experience">Experience</a>
       <a href="#stack">Stack</a>
       <a class="needs-js" href="#questions">Ask</a>
+      <a class="needs-gl" href="#game">Game</a>
       <a href="#contact">Contact</a>
       <a class="bar__cv" href="MohdSakib_Resume.pdf" download>Résumé</a>
       <span class="bar__do needs-gl"><button type="button" data-dive aria-pressed="false">Auto dive</button> <button type="button" data-still aria-pressed="false">Still water</button></span>
@@ -152,6 +153,8 @@
            class="species" optional: the line below the animal
            class="next"   optional: a line about what is planned and not there yet. Once it
                           is built, move its words into the list and delete the line
+           class="extra"  optional: words that are left out on a phone, to keep its buttons in one row.
+                          The list folds itself up there, behind "How it works"
            ============================================================================== -->
       <article class="project" data-creature="octopus">
         <h3>Agentic GraphRAG</h3>
@@ -163,7 +166,7 @@
         </ul>
         <p class="next"><b>Next:</b> an MCP server, so that any agent harness can search the graph as one of its tools.</p>
         <p class="built">Python, FastAPI, LangGraph, LangChain, Neo4j, PostgreSQL, Redis, Celery, Streamlit, Docker Compose</p>
-        <p class="go"><a href="https://github.com/MohdSakib535/Agentic-GraphRAG-Intelligent-Knowledge-Graph-Assistant" target="_blank" rel="noopener noreferrer">Read the code on GitHub</a></p>
+        <p class="go"><a href="https://github.com/MohdSakib535/Agentic-GraphRAG-Intelligent-Knowledge-Graph-Assistant" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
         <p class="species"><b>Octopus</b> Every arm searches on its own. One head decides.</p>
       </article>
       <article class="project" data-creature="puffer">
@@ -175,7 +178,7 @@
           <li>Debezium streams changes from PostgreSQL through Kafka into Elasticsearch, so search keeps up without extra code in the app.</li>
         </ul>
         <p class="built">Python, FastAPI, LangGraph, Celery, Kafka, Debezium, PostgreSQL, MongoDB, Elasticsearch, Redis, Docker Compose</p>
-        <p class="go"><a href="https://github.com/MohdSakib535/SkillProof-AI/tree/main" target="_blank" rel="noopener noreferrer">Read the code on GitHub</a></p>
+        <p class="go"><a href="https://github.com/MohdSakib535/SkillProof-AI/tree/main" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
         <p class="species"><b>Pufferfish</b> Can look much bigger than it is. This app checks what is inside.</p>
       </article>
       <article class="project" data-creature="turtle">
@@ -187,7 +190,7 @@
           <li>Before you change a function, it lists everything that calls it, up to three steps away.</li>
         </ul>
         <p class="built">Python, Django, PostgreSQL, pgvector, Celery, Redis, HTMX, Pytest, Docker Compose</p>
-        <p class="go"><a href="https://github.com/MohdSakib535/CodeCompass/tree/main" target="_blank" rel="noopener noreferrer">Read the code on GitHub</a></p>
+        <p class="go"><a href="https://github.com/MohdSakib535/CodeCompass/tree/main" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
         <p class="species"><b>Sea turtle</b> Crosses an ocean it has never seen and still knows the way.</p>
       </article>
       <article class="project" data-creature="nautilus">
@@ -199,7 +202,7 @@
           <li>Celery moves background work off the request path, and third-party APIs handle the financial transactions.</li>
         </ul>
         <p class="built">Python, Django, Django REST, GraphQL, WebSockets, Celery, JWT</p>
-        <p class="go"><a href="#contact">Ask me about this one</a></p>
+        <p class="go"><a href="#contact">Ask me about this<span class="extra"> one</span></a></p>
         <p class="species"><b>Nautilus</b> Many chambers in one shell, and every one of them is closed off.</p>
       </article>
       <article class="project" data-creature="angler">
@@ -211,7 +214,7 @@
           <li>A FastAPI backend and a Streamlit frontend, containerised with Docker Compose.</li>
         </ul>
         <p class="built">Python, FastAPI, LangChain, ChromaDB, Streamlit, Docker Compose</p>
-        <p class="go"><a href="https://github.com/MohdSakib535/rag-fastApi-project" target="_blank" rel="noopener noreferrer">Read the code on GitHub</a></p>
+        <p class="go"><a href="https://github.com/MohdSakib535/rag-fastApi-project" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
         <p class="species"><b>Anglerfish</b> Goes down into the dark and brings its own light.</p>
       </article>
       <article class="project" data-creature="squid">
@@ -223,7 +226,7 @@
           <li>Celery verifies entries and builds reports in the background.</li>
         </ul>
         <p class="built">Python, FastAPI, PostgreSQL, SQLAlchemy, asyncpg, Alembic, Celery</p>
-        <p class="go"><a href="#contact">Ask me about this one</a></p>
+        <p class="go"><a href="#contact">Ask me about this<span class="extra"> one</span></a></p>
         <p class="species"><b>Giant squid</b> Has the largest eyes in the sea.</p>
       </article>
 
@@ -328,7 +331,7 @@
             <ul class="tools" data-also="deploy deployment hosting containers testing tests auth security"><li>Docker</li><li>AWS</li><li>Azure</li><li>Jenkins</li><li>CI/CD</li><li>GitLab, GitHub</li><li>Swagger, Postman</li><li>Pytest</li><li>OAuth2, JWT</li></ul>
           </div>
         </div>
-        <div class="used needs-js" id="used" aria-live="polite"></div>
+        <div class="used needs-js" id="used" role="region" aria-label="Where this tool was used" aria-live="polite"></div>
       </div>
     </section>
 
@@ -361,8 +364,14 @@
         <h2>On call, lights out</h2>
         <p class="lead">Something is down, and it is dark. Ping to see for a moment, then steer to the red light. Fewer pings, better engineer.</p>
       </div>
-      <div class="cave" id="cave" tabindex="0" role="application" aria-label="A dark cave with a small submarine. Arrow keys steer, space sends a ping."></div>
-      <p class="cave__go"><button class="button" type="button" id="cavePing">Ping</button> <button class="button button--glass" type="button" id="caveNew">Another cave</button> <span id="caveSay" role="status"></span></p>
+      <div class="play" id="play">
+        <div class="cave" id="cave" tabindex="0" role="application" aria-label="A dark cave with a small submarine. Arrow keys steer, space sends a ping."></div>
+        <p class="cave__say" id="caveSay" role="status"></p>
+        <div class="cave__go" id="caveGo">
+          <button class="button" type="button" id="cavePing">Ping</button>
+          <button class="button button--glass" type="button" id="caveNew">Another cave</button>
+        </div>
+      </div>
     </section>
 
     <section class="sea" id="contact" data-depth="8000" data-floor="10935">
