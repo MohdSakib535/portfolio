@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mohd Sakib, software engineer: what’s under the surface</title>
+  <title>Mohd Sakib, software engineer: a lot of moving parts</title>
   <meta name="description" content="Portfolio of Mohd Sakib, a software engineer in New Delhi who builds scalable APIs, event-driven platforms, RAG agents and fine-tuned LLM chatbots in Python." />
   <meta name="author" content="Mohd Sakib" />
-  <meta name="theme-color" content="#062a4c" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CclipPath id='a'%3E%3Crect width='32' height='32' rx='8'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23a)'%3E%3Crect width='32' height='32' fill='%23ff8a73'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%23fff1d0'/%3E%3Cpath d='M0 15q8-4 16 0t16 0v17H0z' fill='%230b6fa8'/%3E%3C/g%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#b5642f" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f0a23a'/%3E%3Cpath d='M19 8v3h-6a2 2 0 0 0 0 4h5a6 6 0 0 1 0 12h-9v-4h9a2 2 0 0 0 0-4h-5a6 6 0 0 1 0-11z' transform='translate(1 -1)' fill='%23431533'/%3E%3Ccircle cx='25' cy='8' r='3.6' fill='%23fff3d6'/%3E%3C/svg%3E" />
 
   <meta property="og:type" content="profile" />
-  <meta property="og:title" content="Mohd Sakib: I build what’s under the surface" />
-  <meta property="og:description" content="Dive in. The portfolio of a software engineer in New Delhi, from the surface down to the sea floor." />
+  <meta property="og:title" content="Mohd Sakib: it takes a lot of moving parts to look this simple" />
+  <meta property="og:description" content="Hundreds of parts, three lamps, and shadows that make sense. The portfolio of a software engineer in New Delhi." />
   <meta property="og:image" content="https://d1dhudon9u2vfb.cloudfront.net/art/card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="The name Mohd Sakib in letters of ice, floating half under water in front of a sunset, with a school of orange fish below." />
+  <meta property="og:image:alt" content="The name Mohd Sakib as a shadow on an orange wall, thrown by hundreds of small gears, rings and balls in front of three glowing lamps." />
   <meta property="og:locale" content="en_IN" />
   <meta property="profile:first_name" content="Mohd" />
   <meta property="profile:last_name" content="Sakib" />
@@ -28,21 +28,25 @@
     window.plain = setTimeout(() => document.documentElement.classList.remove("js"), 5000);
   </script>
   <link rel="preload" as="font" type="font/woff2" href="fonts/PortfolioSans.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/SofiaIce.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/Anybody.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/AnybodyTall.woff2" crossorigin />
   <link rel="stylesheet" href="index.css" />
   <script src="page.js" defer></script>
   <script src="gl.js" defer></script>
-  <script src="sea.js" defer></script>
-  <script src="ice.js" defer></script>
-  <script src="life.js" defer></script>
-  <script src="creatures.js" defer></script>
+  <script src="light.js" defer></script>
+  <script src="shapes.js" defer></script>
+  <script src="figures.js" defer></script>
+  <script src="parts.js" defer></script>
+  <script src="plates.js" defer></script>
+  <script src="lamps.js" defer></script>
   <script src="opening.js" defer></script>
-  <script src="work.js" defer></script>
-  <script src="rope.js" defer></script>
+  <script src="shows.js" defer></script>
+  <script src="dial.js" defer></script>
   <script src="tools.js" defer></script>
-  <script src="sonar.js" defer></script>
-  <script src="cave.js" defer></script>
-  <script src="ground.js" defer></script>
+  <script src="torch.js" defer></script>
+  <script src="angle.js" defer></script>
+  <script src="guest.js" defer></script>
+  <script src="moth.js" defer></script>
   <script src="index.js" defer></script>
   <script type="application/ld+json">
     {
@@ -66,7 +70,7 @@
 </head>
 <body>
   <a class="skip" href="#work">Skip to the work</a>
-  <div class="stage" aria-hidden="true"><canvas id="sea"></canvas></div>
+  <div class="stage" aria-hidden="true"><canvas id="wall"></canvas></div>
 
   <header class="bar" id="bar">
     <!-- data-call: the short name the page uses for you -->
@@ -81,33 +85,34 @@
       <a class="needs-gl" href="#game">Game</a>
       <a href="#contact">Contact</a>
       <a class="bar__cv" href="MohdSakib_Resume.pdf" download>Résumé</a>
-      <span class="bar__do needs-gl"><button type="button" data-dive aria-pressed="false">Auto dive</button> <button type="button" data-still aria-pressed="false">Still water</button></span>
+      <span class="bar__do needs-gl"><button type="button" data-still aria-pressed="false">Hold still</button></span>
     </nav>
   </header>
 
-  <!-- How deep the reader is. It counts by itself, from the data-depth of the parts below -->
-  <aside class="gauge needs-gl" id="gauge" aria-label="Depth">
-    <p class="gauge__now"><b id="metres">0</b> m <span id="zone"></span></p>
-    <button class="gauge__do" type="button" data-dive aria-pressed="false">Auto dive</button>
-    <button class="gauge__do" type="button" data-still aria-pressed="false">Still water</button>
+  <!-- The three lamps. Their colours are in index.css -->
+  <aside class="lights needs-gl" id="lights" aria-label="Lamps">
+    <button type="button" data-lamp="0" aria-pressed="true" aria-label="Red lamp"></button>
+    <button type="button" data-lamp="1" aria-pressed="true" aria-label="Yellow lamp"></button>
+    <button type="button" data-lamp="2" aria-pressed="true" aria-label="Blue lamp"></button>
+    <button class="lights__still" type="button" data-still aria-pressed="false">Hold still</button>
   </aside>
 
   <main id="main">
 
-    <!-- Every part of the page lies at a depth: data-depth is in metres, and the colour of the water
-         there is in index.css -->
-    <section class="sea first" id="top" data-depth="0">
+    <!-- Everything stands in front of one long wall. How it is painted in every part of the page is in index.css -->
+    <section class="room first" id="top" data-wall>
       <h1 class="name" id="name">Mohd Sakib</h1>
-      <div class="first__say" data-quiet>
-        <p class="line" data-clear>Everyone sees the surface. <span class="whole">I build what’s under it.</span></p>
-        <p class="lead" data-clear>I’m a software engineer in New Delhi, now <span data-count="role">Senior Consultant</span> at <span data-count="now">StatusNeo</span>. I work in Python, on APIs, event-driven platforms and fine-tuned language models.</p>
-        <p class="go" data-clear><a class="button" href="#work">Dive to the work</a> <a class="button button--glass" href="MohdSakib_Resume.pdf" download>Download résumé</a></p>
+      <div class="first__say">
+        <p class="line">It takes a lot of moving parts <span class="whole">to look this simple.</span></p>
+        <p class="lead">I’m a software engineer in New Delhi, now <span data-count="role">Senior Consultant</span> at <span data-count="now">StatusNeo</span>. I work in Python, on APIs, event-driven platforms and <span class="whole">fine-tuned</span> language models.</p>
+        <p class="go"><a class="button" href="#work">See the work</a> <a class="button button--glass" href="MohdSakib_Resume.pdf" download>Download résumé</a></p>
       </div>
+      <p class="hint needs-gl" id="lampsay" aria-hidden="true">Pull a lamp</p>
     </section>
 
-    <section class="sea" id="about" data-depth="20">
+    <section class="room" id="about" data-wall>
       <div class="about">
-        <div class="about__say" data-clear data-quiet>
+        <div class="about__say">
           <h2>About me</h2>
           <p>I build the part of a product that nobody sees, and I care most about how it behaves on its worst day.</p>
           <p>
@@ -116,9 +121,12 @@
             The habits stay the same: clear service boundaries, slow work moved off the request, and data kept where it belongs.
           </p>
         </div>
-        <div class="about__boat needs-gl" data-creature="boat" aria-hidden="true"></div>
+        <figure class="about__show needs-gl">
+          <div class="about__home" data-shadow="desk" aria-hidden="true"></div>
+          <figcaption class="shadow"><b>Me, on most days</b> Knock on the wall and I look up.</figcaption>
+        </figure>
         <!-- Words in a data-count are filled in from the jobs below, so they never go stale -->
-        <dl class="facts" data-clear data-quiet>
+        <dl class="facts">
           <div data-also="title role position designation job work company employer current"><dt>Now</dt><dd><span data-count="role">Senior Consultant</span> at <span data-count="now">StatusNeo</span></dd></div>
           <div data-also="live city location where from"><dt>Based in</dt><dd>New Delhi, India</dd></div>
           <div><dt>Working since</dt><dd><span data-count="since">2022</span>, on <span data-count="teams">five</span> teams</dd></div>
@@ -129,10 +137,10 @@
       </div>
     </section>
 
-    <section class="sea" id="work" data-depth="200">
-      <div class="head">
+    <section class="room" id="work">
+      <div class="head" data-wall>
         <h2>Selected work</h2>
-        <p class="lead needs-gl">Every project has an animal that lives the way it works. Touch one.</p>
+        <p class="lead">What people see is the shadow. What I build is the parts. <span class="needs-gl">Press a tool to take its parts out.</span></p>
       </div>
 
       <!-- ==============================================================================
@@ -145,18 +153,18 @@
 
            The layout, the light, the tool list and the answers follow by themselves.
 
-           data-creature  optional: the animal beside it, one of
-                          octopus puffer turtle nautilus angler squid jelly
-                          (they are in creatures.js). Without it the next one of the list is taken
-           data-colours   optional: its three colours, skin, second colour and light,
-                          for example data-colours="#ff5d6c #ffd7c2 #ff8f6b"
-           class="species" optional: the line below the animal
+           data-shadow    optional: what the parts beside it add up to on the wall, one of
+                          detective nose compass house owl eye key rocket robot cup cat bird bulb
+                          camera duck broom birds desk (they are in figures.js).
+                          Without it the next free one of the list is taken
+           class="shadow" optional: the line below the shadow
+           class="built"  the tools, with commas. Each becomes a button that takes its parts out
            class="next"   optional: a line about what is planned and not there yet. Once it
                           is built, move its words into the list and delete the line
            class="extra"  optional: words that are left out on a phone, to keep its buttons in one row.
                           The list folds itself up there, behind "How it works"
            ============================================================================== -->
-      <article class="project" data-creature="octopus">
+      <article class="project" data-shadow="detective">
         <h3>Agentic GraphRAG</h3>
         <p class="lead">Upload the documents of a company and ask across all of them. An agent decides where to look, checks what it found, and answers with its sources or says that it does not know.</p>
         <ul>
@@ -167,9 +175,9 @@
         <p class="next"><b>Next:</b> an MCP server, so that any agent harness can search the graph as one of its tools.</p>
         <p class="built">Python, FastAPI, LangGraph, LangChain, Neo4j, PostgreSQL, Redis, Celery, Streamlit, Docker Compose</p>
         <p class="go"><a href="https://github.com/MohdSakib535/Agentic-GraphRAG-Intelligent-Knowledge-Graph-Assistant" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
-        <p class="species"><b>Octopus</b> Every arm searches on its own. One head decides.</p>
+        <p class="shadow"><b>Detective</b> Follows one clue to the next, and names every source.</p>
       </article>
-      <article class="project" data-creature="puffer">
+      <article class="project" data-shadow="nose">
         <h3>SkillProof AI</h3>
         <p class="lead">A résumé says what someone knows, and this app checks it. It reads the résumé next to a job description, writes a quiz on the skills the job needs, and reports which claims hold up.</p>
         <ul>
@@ -179,9 +187,9 @@
         </ul>
         <p class="built">Python, FastAPI, LangGraph, Celery, Kafka, Debezium, PostgreSQL, MongoDB, Elasticsearch, Redis, Docker Compose</p>
         <p class="go"><a href="https://github.com/MohdSakib535/SkillProof-AI/tree/main" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
-        <p class="species"><b>Pufferfish</b> Can look much bigger than it is. This app checks what is inside.</p>
+        <p class="shadow"><b>Long nose</b> Easy to spot, once somebody asks the right questions.</p>
       </article>
-      <article class="project" data-creature="turtle">
+      <article class="project" data-shadow="compass">
         <h3>CodeCompass</h3>
         <p class="lead">Paste the link of a repository you have never seen and get shown around: a map of what calls what, guided tours of real flows, and answers that point to the exact line.</p>
         <ul>
@@ -191,9 +199,9 @@
         </ul>
         <p class="built">Python, Django, PostgreSQL, pgvector, Celery, Redis, HTMX, Pytest, Docker Compose</p>
         <p class="go"><a href="https://github.com/MohdSakib535/CodeCompass/tree/main" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
-        <p class="species"><b>Sea turtle</b> Crosses an ocean it has never seen and still knows the way.</p>
+        <p class="shadow"><b>Compass</b> Shows the way through code you have never seen.</p>
       </article>
-      <article class="project" data-creature="nautilus">
+      <article class="project" data-shadow="house">
         <h3>Banking-as-a-Service platform</h3>
         <p class="lead">One backend for many tenants. Each sees only its own data, and every action is tied to a role.</p>
         <ul>
@@ -203,9 +211,9 @@
         </ul>
         <p class="built">Python, Django, Django REST, GraphQL, WebSockets, Celery, JWT</p>
         <p class="go"><a href="#contact">Ask me about this<span class="extra"> one</span></a></p>
-        <p class="species"><b>Nautilus</b> Many chambers in one shell, and every one of them is closed off.</p>
+        <p class="shadow"><b>One house</b> Everyone has their own door, and a key to no other.</p>
       </article>
-      <article class="project" data-creature="angler">
+      <article class="project" data-shadow="owl">
         <h3>RAG Q&amp;A system</h3>
         <p class="lead">Ask a question across PDFs, Word files, text and YouTube transcripts, and get an answer that points back to its source.</p>
         <ul>
@@ -215,9 +223,9 @@
         </ul>
         <p class="built">Python, FastAPI, LangChain, ChromaDB, Streamlit, Docker Compose</p>
         <p class="go"><a href="https://github.com/MohdSakib535/rag-fastApi-project" target="_blank" rel="noopener noreferrer">Read the code <span class="extra">on GitHub</span></a></p>
-        <p class="species"><b>Anglerfish</b> Goes down into the dark and brings its own light.</p>
+        <p class="shadow"><b>Owl</b> Has read all of it, and remembers the page.</p>
       </article>
-      <article class="project" data-creature="squid">
+      <article class="project" data-shadow="eye">
         <h3>Facial recognition attendance</h3>
         <p class="lead">The camera finds a face, the API answers at once, and the slow checks happen after the person has walked on.</p>
         <ul>
@@ -227,27 +235,29 @@
         </ul>
         <p class="built">Python, FastAPI, PostgreSQL, SQLAlchemy, asyncpg, Alembic, Celery</p>
         <p class="go"><a href="#contact">Ask me about this<span class="extra"> one</span></a></p>
-        <p class="species"><b>Giant squid</b> Has the largest eyes in the sea.</p>
+        <p class="shadow"><b>Eye</b> Knows you before you have said good morning.</p>
       </article>
 
-      <!-- Smaller projects: one line each -->
+      <!-- Smaller projects: one line each. They can have a data-shadow too -->
       <section class="more" id="more" aria-labelledby="more-h">
-        <h3 id="more-h">More on GitHub</h3>
-        <ul class="repos">
-          <li><a href="https://github.com/MohdSakib535/FastApi_WebRTC/tree/dev-v2" target="_blank" rel="noopener noreferrer"><b>FastAPI WebRTC rooms</b> <span>Video rooms with live speech-to-text saved to PostgreSQL and AI-written PDF summaries.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/csv-query-engine" target="_blank" rel="noopener noreferrer"><b>CSV query engine</b> <span>Upload a CSV, ask in plain language, get the result of safe DuckDB SQL.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/data-quality-agent" target="_blank" rel="noopener noreferrer"><b>Data quality agent</b> <span>Scores a CSV, ranks its problems and cleans it on your own machine, with a model on Ollama.</span></a></li>
-          <li><a href="https://github.com/MohdSakib535/Django-MultiSync" target="_blank" rel="noopener noreferrer"><b>Django MultiSync</b> <span>Writes go to MySQL, reads come from PostgreSQL, and Celery keeps the two in step.</span></a></li>
+        <div class="head" data-wall><h3 id="more-h">More on GitHub</h3></div>
+        <ul class="repos" data-wall>
+          <li data-shadow="camera"><a href="https://github.com/MohdSakib535/FastApi_WebRTC/tree/dev-v2" target="_blank" rel="noopener noreferrer"><span class="card"><b>FastAPI WebRTC rooms</b> <span>Video rooms with live speech-to-text saved to PostgreSQL and AI-written PDF summaries.</span></span></a></li>
+          <li data-shadow="duck"><a href="https://github.com/MohdSakib535/csv-query-engine" target="_blank" rel="noopener noreferrer"><span class="card"><b>CSV query engine</b> <span>Upload a CSV, ask in plain language, get the result of safe DuckDB SQL.</span></span></a></li>
+          <li data-shadow="broom"><a href="https://github.com/MohdSakib535/data-quality-agent" target="_blank" rel="noopener noreferrer"><span class="card"><b>Data quality agent</b> <span>Scores a CSV, ranks its problems and cleans it on your own machine, with a model on Ollama.</span></span></a></li>
+          <li data-shadow="birds"><a href="https://github.com/MohdSakib535/Django-MultiSync" target="_blank" rel="noopener noreferrer"><span class="card"><b>Django MultiSync</b> <span>Writes go to MySQL, reads come from PostgreSQL, and Celery keeps the two in step.</span></span></a></li>
         </ul>
       </section>
     </section>
 
-    <!-- One <li> is one job, newest first. The rope beside them has one knot for every month, counted from the dates -->
-    <section class="sea" id="experience" data-depth="1000">
-      <div class="head" data-passing="whale">
+    <!-- One <li> is one job, newest first. The sundial beside them has one mark for every month, counted from the dates -->
+    <section class="room" id="experience">
+      <div class="head" data-wall>
         <h2 data-also="years many long companies"><span data-count="jobs">Five</span> teams since <span data-count="since">2022</span></h2>
-        <p class="lead">The deeper you go, the further back it was. <span class="needs-gl">The rope has one knot for every month.</span></p>
+        <p class="lead">Newest first. <span class="needs-gl">Scroll down and the sun runs backwards: the dial has one mark for every month.</span></p>
       </div>
+      <div class="years" data-wall>
+      <div class="dial needs-gl" id="dial" aria-hidden="true"></div>
       <ol class="joblist" id="joblist">
         <li data-also="finetuning tuning llm ai genai bot bank on-premise">
           <h3>StatusNeo</h3>
@@ -304,15 +314,16 @@
         </li>
       </ol>
       <p class="school" data-also="study studied college university degree education school graduate"><b>B.Tech, Computer Science Engineering</b> JNTU Hyderabad, August 2017 to October 2021</p>
+      </div>
     </section>
 
     <!-- Where each tool was used is looked up in the jobs and projects above -->
-    <section class="sea" id="stack" data-depth="2500">
-      <div class="head">
-        <h2><span data-count="tools">33</span> tools, all afloat</h2>
-        <p class="lead needs-js">The bigger the bubble, the more of my jobs and projects are in it. Touch one to see which.</p>
+    <section class="room" id="stack">
+      <div class="head" data-wall>
+        <h2><span data-count="tools">33</span> tools, in balance</h2>
+        <p class="lead needs-js">The bigger the plate, the more of my jobs and projects hang on it. Touch one to see which.</p>
       </div>
-      <div class="stack">
+      <div class="stack" data-wall>
         <div class="toolboxes" id="toolboxes">
           <div class="toolbox">
             <h3>Languages and frameworks</h3>
@@ -335,14 +346,14 @@
       </div>
     </section>
 
-    <section class="sea needs-js" id="questions" data-depth="4000">
-      <div class="ask">
-        <div class="ask__say">
-          <h2><label for="ask">Ping me a question</label></h2>
-          <p class="lead">It goes out, and the closest line on this page comes back.</p>
+    <section class="room needs-js" id="questions" data-wall>
+      <div class="asking">
+        <div class="ask">
+          <h2><label for="ask">Ask the wall</label></h2>
+          <p class="lead"><span class="needs-gl">Everything I have told you is written on it, too small and in the dark. Ask, and the torch finds the line.</span><span class="no-gl">Ask, and you get the line of this page that fits best.</span></p>
           <form class="ask__form" id="askForm">
             <input id="ask" name="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Does Sakib know Kafka?" />
-            <button class="button" type="submit">Ping</button>
+            <button class="button" type="submit">Look</button>
           </form>
           <p class="chips" id="tries">
         <button type="button">Does Sakib know Kafka?</button>
@@ -354,36 +365,35 @@
           <div class="answer" id="answer" role="status"></div>
           <p class="small">A small search over every line of this page, not a language model. Nothing you type leaves your browser.</p>
         </div>
-        <div class="scope needs-gl" id="scope" aria-hidden="true"></div>
+        <div class="lines needs-gl" id="lines" aria-hidden="true"></div>
       </div>
     </section>
 
-    <!-- The game: a fault in the dark. Every cave is a new one -->
-    <section class="sea needs-gl" id="game" data-depth="6000">
-      <div class="head">
-        <h2>On call, lights out</h2>
-        <p class="lead">Something is down, and it is dark. Ping to see for a moment, then steer to the red light. Fewer pings, better engineer.</p>
+    <!-- The game: from one side it all makes sense. The drawings are those of figures.js -->
+    <section class="room needs-gl" id="game">
+      <div class="head" data-wall>
+        <h2>Find the angle</h2>
+        <p class="lead">A pile of parts that means nothing, until you stand in the right place. Debugging is much the same.</p>
       </div>
-      <div class="play" id="play">
-        <div class="cave" id="cave" tabindex="0" role="application" aria-label="A dark cave with a small submarine. Arrow keys steer, space sends a ping."></div>
-        <p class="cave__say" id="caveSay" role="status"></p>
-        <div class="cave__go" id="caveGo">
-          <button class="button" type="button" id="cavePing">Ping</button>
-          <button class="button button--glass" type="button" id="caveNew">Another cave</button>
+      <div class="play" id="play" data-wall>
+        <div class="pile" id="pile" tabindex="0" role="application" aria-label="A pile of parts and its shadow. Arrow keys turn it."></div>
+        <p class="play__say" id="playSay" role="status"></p>
+        <div class="play__go" id="playGo">
+          <button class="button" type="button" id="playStart">Start</button>
         </div>
       </div>
     </section>
 
-    <section class="sea" id="contact" data-depth="8000" data-floor="10935">
-      <div class="head">
-        <h2>Drop me a line</h2>
+    <section class="room" id="contact">
+      <div class="head" data-wall>
+        <h2>Need some moving parts?</h2>
         <p class="lead" data-also="hire available contract remote">For freelance work, a collaboration, or a question about anything above.</p>
       </div>
-      <div class="contact">
+      <div class="guest needs-gl" id="guest" aria-hidden="true" data-wall></div>
+      <div class="contact" data-wall>
         <form class="write needs-js" id="write" novalidate>
-          <p><label for="msg">Your message</label><textarea id="msg" name="msg" rows="5"></textarea></p>
           <div class="write__pair">
-            <p><label for="name_">Your name</label><input id="name_" name="name" type="text" autocomplete="name" maxlength="40" /></p>
+            <p><label for="name_">Your name <span class="needs-gl small">and watch the wall</span></label><input id="name_" name="name" type="text" autocomplete="name" maxlength="40" /></p>
             <p><label for="topic">It’s about</label>
               <select id="topic" name="topic">
                 <option>Backend design with FastAPI or Django</option>
@@ -394,7 +404,8 @@
                 <option>Something else</option>
               </select></p>
           </div>
-          <p class="write__go"><button class="button" type="submit">Send it up</button> <span id="writeNote" role="status">Opens your mail app with everything filled in.</span></p>
+          <p><label for="msg">Your message</label><textarea id="msg" name="msg" rows="5"></textarea></p>
+          <p class="write__go"><button class="button" type="submit">Send it</button> <span id="writeNote" role="status">Opens your mail app with everything filled in.</span></p>
         </form>
         <section class="services" aria-labelledby="offers-h">
           <h3 id="offers-h">What you can ask me for</h3>
@@ -416,10 +427,9 @@
           <div><dt>Résumé</dt><dd><a class="link" href="MohdSakib_Resume.pdf" download>Download the PDF</a></dd></div>
         </dl>
       </div>
-      <div class="landed needs-gl" data-creature="boat" data-size="1" aria-hidden="true"></div>
       <footer class="foot">
         <p>© <span id="year">2026</span> Mohd Sakib</p>
-        <p><a href="#top">Back to the surface</a></p>
+        <p><a href="#top">Back to the top</a></p>
       </footer>
     </section>
   </main>

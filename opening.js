@@ -1,44 +1,41 @@
 /* opening.js
-   The first screen. The name comes up from below, one letter after the other, and floats. Press a letter
-   and it goes under; let go and it jumps. */
+   The first screen: the name, written by the shadows of a few hundred parts. */
 const Opening = (() => {
   "use strict";
-  if (!GL || !Ice || !Life) return null;
-  const { view, hand } = Sea, { min, max, abs, floor, random } = Math, name = document.getElementById("name"), root = document.documentElement; if (!name) return null;
-  const sun = new Float32Array([0.62, -0.42, 0.55, 0]), deep = new Float32Array(4), glow = new Float32Array(4); let font = "", rows = [], up = false, start = 0, letters = [];
+  if (!GL || !Light || !Parts) return null;
+  const { view, hand } = Light, { min, max, exp } = Math, name = document.getElementById("name"), first = document.getElementById("top"), say = first?.querySelector(".first__say") || first; if (!name) return null;
+  let rows = [], ready = false, font = "", t = -1, seen = false;
 
-  function lay() {   // one row where there is room, one word under the other on a phone
-    const s = getComputedStyle(root); font = `900 %px ${getComputedStyle(name).fontFamily}`; deep.set([...Sea.rgb(s.getPropertyValue("--ice-deep")), 1]); glow.set([...Sea.rgb(s.getPropertyValue("--ice-glow")), 1]); Life.paint.set([...Sea.rgb(s.getPropertyValue("--fish-1")), 1, ...Sea.rgb(s.getPropertyValue("--fish-2")), 1]);
-    const words = name.textContent.trim().replace(/\s+/g, " ").toUpperCase(), side = max(18, view.w * 0.042), wide = view.w - side * 2, narrow = view.w < 760, list = narrow ? words.split(" ") : [words], tall = narrow ? view.tall * 0.19 : view.tall * 0.37; rows = list.map((word) => ({ word, x: side, w: wide, h: min(tall, narrow ? 190 : 420), y: 0 }));
-    letters = Ice.set(rows, font); place(narrow);
+  // The same places for the lamps and the letters, whatever the size of the window. On a narrow one every word has its own
+  // line, and both share the room that is left above the words: that depends on the phone and on how much is written there
+  const words = () => name.textContent.trim().replace(/\s+/g, " ").toUpperCase(), above = () => say.getBoundingClientRect().top + scrollY;
+  const upright = matchMedia("(max-width: 759px), (max-aspect-ratio: 7/8)"), lying = matchMedia("(max-height: 520px) and (min-width: 560px)");   // the same as in index.css
+  function plan() {
+    const w = view.w, h = view.tall, low = above(), narrow = upright.matches && !lying.matches;
+    if (narrow) { const n = words().split(" ").length, z = min(h * 0.5, max(420, w * 0.62)), cy = h * 0.42, lamp = low - 50, top = min(44, lamp * 0.12), room = lamp - 50 - top; return { narrow, x: w / 2, y: top + room / 2, home: { x: w * 0.70, y: cy + (lamp - cy) * (1 - z / 2200), z }, side: max(16, w * 0.05), row: min(h * 0.2, room / (n * 1.1 - 0.1)) }; }
+    return lying.matches ? { narrow, x: w / 2, y: low / 2 + 2, home: { x: w * 0.735, y: h * 0.62, z: h * 0.72 }, side: max(28, w * 0.045), row: min(h * 0.34, low - 32) } : { narrow, x: w / 2, y: h * 0.335, home: { x: w * 0.735, y: h * 0.655, z: h * 0.66 }, side: max(28, w * 0.045), row: h * 0.36 };
   }
-  function place(narrow) {   // how much of a letter stands out of the water
-    let at = 0, down = 0; for (const [i, row] of rows.entries()) { const n = [...row.word].filter((c) => c !== " ").length, mine = letters.slice(at, at + n), h = mine[0]?.h || 0; if (!i) down = h * (narrow ? 0.08 : 0.13); else down += h * 0.5; for (const l of mine) l.rest = down; down += h * 0.5 + (narrow ? h * 0.13 : 0); at += n; } name.style.height = `${max(0, down + Sea.surface)}px`;
+  function lay() {
+    if (!view.w) return; const p = plan(), all_ = words(), list = p.narrow ? all_.split(" ") : [all_]; font = getComputedStyle(name).fontFamily; const key = `${p.narrow}|${all_}|${font}`;
+    if (key !== lay.key) { lay.key = key; for (const r of rows) r.cloud.drop(); rows = list.map((word) => Parts.word(word, font, p.narrow || view.light ? 210 : 620)); }
+    const wide = view.w - p.side * 2; for (const r of rows) r.cloud.scale = min(wide / r.wide, p.row / r.tall); const all = rows.reduce((s, r) => s + r.tall * r.cloud.scale, 0) + (rows.length - 1) * p.row * 0.10; let y = p.y - all / 2;
+    for (const r of rows) { const h = r.tall * r.cloud.scale; Object.assign(r.cloud, { x: p.x, y: y + h / 2, fringe: p.narrow ? 2.3 : 3.2 }); r.cloud.home = { x: p.home.x - p.x, y: p.home.y - (y + h / 2), z: p.home.z }; y += h + p.row * 0.10; }
   }
+  document.fonts.ready.then(() => Promise.all(["Anybody", "Anybody Tall"].map((f) => document.fonts.load(`900 100px "${f}"`, name.textContent).catch(() => {})))).then(() => { ready = true; lay(); Light.next(); });
+  Light.sizes.push(() => {
+    if (ready) lay(); const p = plan(), k = 2200 / (2200 - p.home.z), gap = wide(), from = (v, c) => c + (v - c) * k, set = (n, v) => first.style.setProperty(n, `${Math.round(v)}px`);
+    set("--above", above()); if (!p.narrow) { set("--hint-x", from(p.home.x + gap * 0.1, view.w / 2)); set("--hint-y", from(p.home.y + gap * 0.3 + min(26, 15 + view.w * 0.009), view.tall * 0.42) + 10); }   // the hint stands below the lamps
+  }); Light.watched.push(say);
+  function wide() { return min(62, 30 + view.w * 0.022); }   // how far apart the lamps hang
+  const stay = Light.halt(first, () => { const p = plan(); return { x: p.home.x, y: p.home.y, z: p.home.z, ax: p.narrow ? p.x : p.x + view.w * 0.085, ay: p.narrow ? p.y * 0.42 : view.tall * 0.02, wide: p.narrow ? 0.76 : 0.84, power: p.narrow ? 1.5 : 1.75, fan: p.narrow ? 60 : view.w * 0.21, gap: wide(), swing: seen ? 90 : p.narrow ? 150 : 270, door: p.narrow || lying.matches ? [-1e5, -1e5, 1e5, say.getBoundingClientRect().top + scrollY - 2] : null, soft: 90 }; }, { grab: true, lit: name, enter() { if (t < 0) t = 0; seen = true; } });
 
-  /* ---------- in the hand ---------- */
-
-  let held = null; const under = (x, y) => letters.find((l) => abs(x - l.x) < l.w / 2 + 6 && abs(y + scrollY - (Sea.surface + l.rest + l.y)) < l.h / 2 + 6);
-  function take(e) { if (e.button || e.target.closest?.("a, button, input, textarea, select, label")) return; const l = under(e.clientX, e.clientY); if (!l || view.still) return; held = l; l.grab = e.clientY - l.y; l.held = { y: l.y + 34, x: (e.clientX - l.x) * 0.5 }; if (e.pointerType === "mouse") e.preventDefault(); root.classList.add("is-holding"); }
-  // A finger may only want to scroll: a letter is taken if it stays, and a tap gives it a push
-  let soon = 0; addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") take(e); else soon = setTimeout(take, 140, e); }); for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => clearTimeout(soon)); Sea.tap((e) => { const l = e.pointerType !== "mouse" && !view.still && under(e.clientX, e.clientY); if (l) l.vy += 640; }); addEventListener("pointermove", (e) => { if (!held) { if (e.pointerType === "mouse") name.style.cursor = ""; return; } held.held.y = max(-120, min(view.tall * 0.4, e.clientY - held.grab + 34)); }, { passive: true });
-  for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, () => { if (!held) return; held.held = null; held = null; root.classList.remove("is-holding"); });
-  addEventListener("pointermove", (e) => { root.classList.toggle("is-over", e.pointerType === "mouse" && !!under(e.clientX, e.clientY) && e.target.closest?.(".first, .sea") != null); }, { passive: true });
-
-  /* ---------- every step ---------- */
-
-  // The letters are cut once the typeface is there. If it does not come, the next best one is used
-  GL.onleave(() => { name.style.height = ""; root.classList.remove("is-over", "is-holding"); });
-  let cutting = false; Sea.sizes.push(() => { if (cutting) lay(); });
-  const family = getComputedStyle(name).fontFamily.split(",")[0]; Promise.race([document.fonts?.load(`900 100px ${family}`, name.textContent) ?? 0, new Promise((r) => setTimeout(r, 1800))]).catch(() => {}).then(() => { cutting = true; if (view.w) { lay(); Sea.next(); } });
-  Sea.step((dt) => {
-    if (!letters.length || !Ice.ready()) return; const top = Sea.surface - view.cam; if (top < -view.h) return;
-    if (!up) { up = true; start = view.time; for (const l of letters) { l.y = view.still ? 0 : view.tall * 0.75 + random() * 90; l.vy = 0; } } const t = view.time - start;
-    if (view.still) { Ice.float(dt, () => 0, () => {}, true); return; }
-    for (const l of letters) if (!l.free) { if (t > 0.15 + l.late) l.free = true; else { l.vy = 0; l.y = view.tall * 0.75; } } const go = letters.filter((l) => l.free), was = go.map((l) => l.y); let left = dt; while (left > 0.0001) { const h = min(left, 1 / 120); Ice.float(h, (x) => Sea.at(x), Sea.push, false, go); left -= h; }
-    go.forEach((l, i) => { const line = -l.rest + l.h / 2, a = was[i], v = l.vy, look = hand.on ? max(-0.16, min(0.16, (hand.x - l.x) / view.w * 0.3)) : 0; l.look += (look - l.look) * min(1, dt * 5); if (a > line && l.y <= line && v < -200) { splash(l, 1); } else if (abs(v) > 330 && random() < 0.5) splash(l, 0.25); if (v > 240 && random() < 0.5) Life.burst(l.x, Sea.surface + l.rest + l.h * 0.4 + l.y, 1, l.w * 0.4); });
+  // At first the parts burst out of the lamp. A hand on the wall scares the ones that stand for this place away, and the light comes through
+  let hole = 0, hx = 0, hy = 0;
+  Light.step((dt) => {
+    if (!rows.length) return; if (t < 0 && stay.awake) t = 0; if (t >= 0 && t < 9) t += dt; const there = view.still || scrollY > view.tall ? 1 : 1 - (1 - min(1, max(0, t) / 2.1)) ** 2.4, p = rows[0].cloud, last = rows[rows.length - 1].cloud, x = hand.x, y = hand.at + scrollY, left = p.x - p.w * p.scale / 2, r = view.light ? 46 : 78;
+    const on = hand.on && !view.still && t > 2 && y > p.y - p.h * p.scale / 2 - 20 && y < last.y + last.h * last.scale / 2 + 20 && x > left - 20 && x < view.w - left + 20; hole += ((on ? 1 : 0) - hole) * (1 - exp(-dt * (on ? 9 : 3.2))); if (on) { const k = hole < 0.1 ? 1 : 1 - exp(-dt * 14); hx += (x - hx) * k; hy += (y - hy) * k; }
+    for (const { cloud: c } of rows) { c.there = there; c.poke = [hx, hy - view.cam, hole < 0.01 ? 0 : hole, r]; c.hole = [hx, hy - view.cam, hole < 0.01 ? 0 : hole, r * 1.15]; }
   });
-  function splash(l, k) { const y = Sea.surface + Sea.at(l.x); for (const s of [-1, 1]) Life.drop(l.x + s * l.w * 0.5, y, floor(9 * k + 1), min(520, abs(l.vy) * 0.62)); Sea.push(l.x, min(600, abs(l.vy)) * -0.7 * k, l.w * 0.7); if (k === 1) Life.burst(l.x, y + l.h * 0.7, 6, l.w * 0.5); }
-  Sea.add("mid", (b, behind) => Ice.draw(behind, { ...b, sun, deep, glow }, Sea.surface - view.cam));
-  return { get letters() { return letters; }, lay };
+  Light.cast((b, i) => { if (b.halt === stay) for (const r of rows) r.cloud.cast(b, i); }); Light.add("air", () => { if (stay.base) for (const r of rows) r.cloud.draw(stay.base); });
+  return { get rows() { return rows; }, again() { t = 0; } };
 })();

@@ -1,74 +1,66 @@
 /* tools.js
-   Every tool is a bubble. Its size is how many of the jobs and projects on this page use it; that is
-   looked up, not written down. The words on the bubbles are real buttons. */
+   Every tool is a plate on a mobile, the kind that hangs from a ceiling and turns in the wind. Its size is how many of
+   the jobs and projects on this page use it; that is looked up, not written down. The plates are real buttons. */
 const Tools = (() => {
   "use strict";
   const { $, $$, node, text, uses, mention } = Page, pool = $("#toolboxes"), panel = $("#used"); if (!pool || !panel) return null;
-  const { min, max, abs, sin, cos, sqrt, hypot, exp, round, floor, PI } = Math, groups = $$(".toolbox", pool).map((el) => ({ el, title: $("h3", el), items: [] })), all = [];
+  const { min, max, abs, sin, cos, sqrt, hypot, exp, round } = Math, groups = $$(".toolbox", pool).map((el) => ({ el, title: $("h3", el), items: [] })), all = [];
 
   /* ---------- the buttons, and the panel that says where a tool was used ---------- */
 
-  for (const g of groups) for (const li of $$(".tools li", g.el)) { const name = text(li), at = uses(name), b = node("button", { type: "button", className: "tool", textContent: name }); b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", `${name}, ${at.length ? `in ${at.length} ${at.length === 1 ? "place" : "places"}` : "not in a project here"}`); li.replaceChildren(b); const t = { name, at, b, g, r: 40, x: 0, y: 0, vx: 0, vy: 0, lit: 0, big: 1, poke: 0, seed: all.length * 1.618, late: 0 }; g.items.push(t); all.push(t); b.addEventListener("click", () => pick(t, true)); b.addEventListener("focus", () => { t.big = 1.06; }); }
+  for (const g of groups) for (const li of $$(".tools li", g.el)) { const name = text(li), at = uses(name), b = node("button", { type: "button", className: "tool", textContent: name }); b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", `${name}, ${at.length ? `in ${at.length} ${at.length === 1 ? "place" : "places"}` : "not in a project here"}`); li.replaceChildren(b); const t = { name, at, b, g, a: 0, va: 0, f: 0, vf: 0, seed: all.length * 1.618 }; g.items.push(t); all.push(t); b.addEventListener("click", () => pick(t, true)); }
   let opened = 0; const shut = () => panel.classList.remove("is-open"), open = () => panel.classList.contains("is-open");
-  addEventListener("scroll", () => { if (open() && Math.abs(scrollY - opened) > 120) shut(); }, { passive: true }); addEventListener("pointerdown", (e) => { if (open() && !panel.contains(e.target) && !e.target.closest?.(".tool")) shut(); }); addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+  addEventListener("scroll", () => { if (open() && abs(scrollY - opened) > 120) shut(); }, { passive: true }); addEventListener("pointerdown", (e) => { if (open() && !panel.contains(e.target) && !e.target.closest?.(".tool")) shut(); }); addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
   function pick(t, touched) {
     for (const o of all) o.b.setAttribute("aria-pressed", String(o === t)); const kind = { job: "Job", project: "Project", repo: "On GitHub" };
     const list = t.at.map((p) => { const line = mention(p, t.name), id = p.el.id || (p.el.id = `at-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`); return node("li", {}, node("a", { href: `#${id}`, textContent: p.name }), ` ${kind[p.kind]}`, line ? node("p", { textContent: line }) : null); });
     const most = 6; panel.replaceChildren(node("div", {}, node("h3", { textContent: t.name }), node("p", { textContent: t.at.length ? `In ${t.at.length} of the jobs and projects on this page.` : "On my list, but not in a job or project on this page." })), node("ul", {}, ...list.slice(0, most), list.length > most ? node("li", { textContent: `And in ${list.length - most} more: ${Page.few(t.at.slice(most).map((p) => p.name))}.` }) : null), node("button", { type: "button", className: "used__shut", textContent: "Close", onclick: () => shut() }));
-    if (touched) { opened = scrollY; panel.scrollTop = 0; panel.classList.add("is-open"); }   // on a small screen it comes up from below, so that nobody has to look for it
-    if (touched && GL && Life && !Sea.view.still) { t.poke = 1; const r = pool.getBoundingClientRect(); Life.burst(r.left + t.x, r.top + scrollY + t.y, 9, t.r * 0.8); for (const o of all) if (o !== t) { const dx = o.x - t.x, dy = o.y - t.y, d = hypot(dx, dy) || 1; if (d < t.r + o.r + 90) { o.vx += dx / d * 190; o.vy += dy / d * 190; } } }
+    if (touched) { opened = scrollY; panel.scrollTop = 0; panel.classList.add("is-open"); t.vf += 5.2; t.va += t.side * 1.6; for (const o of t.g.items) if (o !== t) { o.vf += (Math.random() - 0.5) * 2.4; o.va += (Math.random() - 0.5) * 1.6; } if (Light?.view.still) Light.next(); }   // on a small screen the panel comes up from below, so that nobody has to look for it
   }
   pick([...all].map((t) => [t, t.at.filter((p) => mention(p, t.name)).length]).sort((a, b) => b[1] - a[1])[0][0]);   // to begin with, the one there is most to say about
-  if (!GL || !Life) return { pick, all };
+  if (!GL || !Light || !Plates) return { pick, all };
 
-  /* ---------- where they float ---------- */
+  /* ---------- how they hang ----------
+     From the end of every beam hangs a plate, from the other end hangs the next beam. The big plates come first */
 
-  const { HEAD, TOOLS } = GL, { FOG } = Life, { view, hand, clamp } = Sea, HUES = [[0.10, 0.75, 1.0], [1.0, 0.34, 0.62], [0.30, 1.0, 0.62], [0.62, 0.45, 1.0]], most = max(...all.map((t) => t.at.length)); let box = { x: 0, y: 0, w: 0, h: 0 }, arrived = -1, shape = "";
-  Sea.sizes.push(() => {
-    const w = pool.clientWidth, narrow = w < 640, half = !narrow && w < 980, key = `${w}`; if (key !== shape) {
-      shape = key; const small = narrow ? 24 : w < 1150 ? 29 : 32, large = narrow ? 48 : w < 1150 ? 66 : 80; for (const t of all) { t.r = small + (large - small) * sqrt(t.at.length / most) * 0.98; const longest = max(...t.name.split(/[\s]+/).map((s) => s.length)); t.r = max(t.r, longest * (narrow ? 3.75 : 4.1) + 3); const size = clamp(t.r * 1.56 / (longest * 0.585), 11, narrow ? 17 : 25); t.b.style.fontSize = `${size.toFixed(1)}px`; t.b.style.width = t.b.style.height = `${(t.r * 2).toFixed(1)}px`; }
-      const area = (g) => g.items.reduce((s, t) => s + PI * (t.r + 4) ** 2, 0) / (narrow ? 0.72 : 0.66), head = narrow ? 40 : 62; let high = 0;
-      if (narrow) { let y = 0; for (const g of groups) { g.h = max(112, area(g) / w) + 16; g.x = 0; g.w = w; g.y = y + head; y += g.h + head + 14; } high = y; }
-      else { const rows = half ? [groups.slice(0, 2), groups.slice(2)] : [groups]; let y = 0; for (const row of rows) { const sum = row.reduce((s, g) => s + sqrt(area(g)), 0), gap = 18, room = w - gap * (row.length - 1), tall = max(...row.map((g) => max(area(g) / (room * sqrt(area(g)) / sum), 2.1 * max(...g.items.map((t) => t.r))))) + 30; let x = 0; for (const g of row) { g.w = room * sqrt(area(g)) / sum; g.x = x; g.y = y + head; g.h = tall; x += g.w + gap; } y += tall + head + 20; } high = y; }
-      pool.style.setProperty("--pool", `${round(high)}px`); for (const g of groups) { g.title.style.left = `${g.x + g.w / 2}px`; g.title.style.top = `${g.y - head}px`; g.items.forEach((t, i) => { const a = i * 2.4, k = sqrt((i + 0.5) / g.items.length); t.x = g.x + g.w * (0.5 + cos(a) * k * 0.40); t.y = g.y + g.h * (0.5 + sin(a) * k * 0.40); t.vx = t.vy = 0; }); }
-      for (let i = 0; i < 420; i++) settle(1 / 60, false);
-      if (arrived < 0) for (const t of all) t.late = 0.05 + (t.x / w) * 0.5 + (GL.chance() * 0.35);
-    } const r = pool.getBoundingClientRect(); box = { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; put();
+  const { view, hand, clamp } = Light, most = max(...all.map((t) => t.at.length), 1), stack = $(".stack"), pools = []; let box = null, shape = "", tall = 0;
+  for (const g of groups) { g.items.sort((a, b) => b.at.length - a.at.length || b.name.length - a.name.length); g.items.forEach((t, i) => { t.side = i % 2 ? -1 : 1; t.shadow = Plates.plate({ r: 14, z: 90 }); t.beam = Plates.string({ thick: 0.9 }); t.thread = Plates.string({ thick: 0.4 }); t.down = Plates.string({ thick: 0.4 }); }); g.top = Plates.string({ thick: 0.4 }); }
+  Light.sizes.push(() => {
+    const w = pool.clientWidth, narrow = w < 640, key = `${w}|${view.w < 821 ? view.tall : ""}|${document.fonts.status}`, fresh = key !== shape;
+    if (fresh) {
+      shape = key; for (const t of all) { const k = sqrt(t.at.length / most); t.b.style.fontSize = `${(narrow ? 13.5 + 3.5 * k : 14.5 + 6 * k).toFixed(1)}px`; t.w = t.b.offsetWidth; t.h = t.b.offsetHeight; }
+      const row = narrow ? 27 : 37, head = narrow ? 46 : 58, lay = (g) => { let y = 0, x = 0, l = 0, r = 0; for (const t of g.items) { t.arm = t.w / 2 + (narrow ? 13 : 17); t.short = clamp(t.arm * 0.36, 14, 30); t.y = y; t.out = x + t.side * t.arm; const e = t.out + t.side * t.w / 2; l = min(l, e); r = max(r, e); t.low = y + 13 + t.h; x -= t.side * t.short; y += max(row, t.h * 0.86); } g.l = -l; g.r = r; g.high = max(...g.items.map((t) => t.low)); }; groups.forEach(lay);
+      const cols = narrow ? 1 : w < 980 ? 2 : 4; let y0 = 0; pools.length = 0; for (let i = 0; i < groups.length; i += cols) { const line = groups.slice(i, i + cols), high = head + max(...line.map((g) => g.high)); let p = pools[pools.length - 1]; if (!p || y0 + high - p.from > view.tall * 0.95) { if (p) y0 += narrow ? 56 : 30; pools.push(p = { from: y0, groups: [], head }); } p.groups.push(...line); p.to = y0 + high; const need = line.reduce((s, g) => s + g.l + g.r, 0), gap = (w - need) / line.length; let x = 0; for (const g of line) { g.x = narrow ? w * 0.5 + (g.l - g.r) / 2 : x + gap / 2 + g.l; g.y = y0 + head; x += g.l + g.r + gap; } y0 += high + (narrow ? 34 : 70); } tall = y0 - (narrow ? 34 : 70); pool.style.setProperty("--pool", `${round(tall + 20)}px`);
+      for (const g of groups) { g.title.style.left = `${g.x}px`; g.title.style.top = `${g.y - head}px`; }
+    } const r = pool.getBoundingClientRect(); box = { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; if (fresh) pools.forEach(room); put();
   });
-  function settle(dt, live) {
-    const t = view.time, px = hand.x - box.x, py = hand.y + view.cam - box.y;
-    for (const g of groups) { const mx = g.x + g.w / 2, my = g.y + g.h / 2; for (const b of g.items) {
-      if (live && b.wait > 0) continue; let ax = (mx - b.x) * 1.1, ay = (my - b.y) * 1.5; if (live) { ax += 26 * sin(t * 0.7 + b.seed * 3); ay += 30 * sin(t * 0.55 + b.seed * 5) - 6; if (hand.on) { const dx = b.x - px, dy = b.y - py, d = hypot(dx, dy); if (d < b.r) { ax -= b.vx * 5; ay -= b.vy * 5; } else if (d < b.r + 70) { const k = (1 - (d - b.r) / 70) * 5; ax += hand.vx * 60 * k * 0.4 + dx / d * 70 * k; ay += hand.vy * 60 * k * 0.4 + dy / d * 70 * k; } } }
-      const l = b.x - b.r - g.x, r = g.x + g.w - b.x - b.r, u = b.y - b.r - g.y, o = g.y + g.h - b.y - b.r; if (l < 0) ax -= l * 90; if (r < 0) ax += r * 90; if (u < 0) ay -= u * 90; if (o < 0) ay += o * 90; b.vx += (ax - b.vx * 2.6) * dt; b.vy += (ay - b.vy * 2.6) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    } }
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.g !== b.g && abs(a.x - b.x) > 200) continue; const dx = b.x - a.x, dy = b.y - a.y, d = hypot(dx, dy) || 1, over = a.r * a.big + b.r * b.big + 4 - d; if (over > 0) { const k = over * 0.5 * (live ? 0.35 : 0.6), wa = b.r / (a.r + b.r), wb = 1 - wa, nx = dx / d, ny = dy / d; a.x -= nx * k * 2 * wa; a.y -= ny * k * 2 * wa; b.x += nx * k * 2 * wb; b.y += ny * k * 2 * wb; const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v < 0) { a.vx += v * nx * wa; a.vy += v * ny * wa; b.vx -= v * nx * wb; b.vy -= v * ny * wb; } } }
+  // Three lamps hang where there is most room between the plates, and as near to the middle as that allows. They hang far in
+  // front of the wall: x is where the reader sees them
+  const gap = () => (view.w < 600 ? 25 : min(52, 26 + view.w * 0.017)), deep = () => (view.w < 600 ? 420 : 600);
+  function room(p) {
+    const r = min(26, 15 + view.w * 0.009), wide = gap() + r + 4, high = gap() * 0.3 + r + 4, mid = (p.from + p.to) / 2, k = 2200 / (2200 - deep()); let most = -1e9;
+    const plates = p.groups.flatMap((g) => [{ x: g.x, y: g.y - p.head + 16, w: g.title.offsetWidth, h: 32 }, ...g.items.map((t) => ({ x: g.x + t.out, y: g.y + t.y + 13 + t.h / 2, w: t.w, h: t.h }))]);
+    for (let y = p.from + high; y <= p.to - high; y += 14) for (let x = wide - box.x; x <= view.w - box.x - wide; x += 14) {
+      const free = min(...plates.map((t) => max(abs(x - t.x) - t.w / 2 - wide, abs(y - t.y) - t.h / 2 - high))), s = min(free, 16) - 70 * abs(y - mid) / (p.to - p.from) - 12 * abs(x - box.w / 2) / box.w; if (s > most) { most = s; p.x = view.w / 2 + (box.x + x - view.w / 2) / k; p.y = y; }
+    }
   }
-  const rise = (t) => (arrived < 0 ? view.h : t.k >= 1 ? 0 : (1 - t.k) ** 3 * view.h * 0.8);
-  // Before they have come up the buttons already are where they belong, only not to be seen: so a keyboard finds them
-  const put = () => { const come = arrived >= 0; pool.classList.toggle("is-below", !come); for (const t of all) { const s = t.b.matches(":hover") || t.b === document.activeElement ? 1.06 : 1; t.want = s; t.b.style.transform = `translate(${(t.x - t.r).toFixed(1)}px,${(t.y - t.r + (come ? rise(t) : 0)).toFixed(1)}px) scale(${t.big.toFixed(3)})`; } };
-  pool.addEventListener("focusin", () => { if (arrived >= 0 && all.every((t) => t.k >= 1)) return; arrived = view.time - 9; for (const t of all) t.k = 1; put(); Sea.next(); });
-  const on = () => box.y < view.cam + view.h + 100 && box.y + box.h > view.cam - 100;
-  Sea.step((dt) => {
-    if (!on()) return; if (arrived < 0 && box.y < view.cam + view.top + view.tall * 0.86) arrived = view.time; if (view.still) { arrived = 0; for (const t of all) { t.k = 1; t.lit = t.b.getAttribute("aria-pressed") === "true" ? 1 : 0; } put(); return; }
-    for (const t of all) { t.k = arrived < 0 ? 0 : clamp((view.time - arrived - t.late) / 1.5, 0, 1); const press = t.b.getAttribute("aria-pressed") === "true"; t.lit += ((press ? 1 : 0) - t.lit) * (1 - exp(-dt * 7)); t.big += (((t.want || 1) + (press ? 0.05 : 0)) - t.big) * (1 - exp(-dt * 9)); t.poke *= exp(-dt * 2.4); }
-    settle(min(dt, 1 / 40), true); put();
+  // From the angles to the places: everything hangs on the beam above it
+  function put() {
+    for (const g of groups) { let x = box.x + g.x, y = box.y + g.y, z = 92; Object.assign(g.top, { x0: x, y0: y - (g.y > 60 ? 26 : 26), x1: x, y1: y, z0: z, z1: z });
+      for (const [i, t] of g.items.entries()) { const c = cos(t.a), s = sin(t.a), d = sin(t.f), ex = x + t.side * t.arm * c, ey = y + d * t.arm, ez = z + t.side * t.arm * s, rx = x - t.side * t.short * c, ry = y - d * t.short, rz = z - t.side * t.short * s, next = g.items[i + 1], py = ey + 13 + t.h / 2;
+        Object.assign(t.beam, { x0: ex, y0: ey, z0: ez, x1: rx, y1: ry, z1: rz }); Object.assign(t.thread, { x0: ex, y0: ey, z0: ez, x1: ex, y1: ey + 14, z1: ez }); t.cx = ex; t.cy = py; const k = 1 + (ez - 92) / 900; Object.assign(t.shadow, { x: ex, y: py, w: t.w * k, h: t.h * k, z: ez }); t.b.style.transform = `translate(${(ex - box.x - t.w / 2).toFixed(1)}px,${(py - box.y - t.h / 2).toFixed(1)}px) rotate(${(d * t.side * 7).toFixed(2)}deg) scale(${k.toFixed(3)})`; t.b.style.zIndex = round(ez);
+        if (next) { const gap = next.y - t.y; Object.assign(t.down, { x0: rx, y0: ry, z0: rz, x1: rx, y1: ry + gap, z1: rz, a: 1 }); x = rx; y = ry + gap; z = rz; } else t.down.a = 0; } }
+  }
+  const on = () => box && box.y < view.cam + view.h + 100 && box.y + box.h > view.cam - 100;
+  Light.step((dt) => {
+    if (!on()) return; if (view.still) { for (const t of all) t.a = t.f = t.va = t.vf = 0; put(); return; } const h = min(dt, 1 / 40), px = hand.x, py = hand.at + scrollY;
+    for (const t of all) { const idle = 0.34 * sin(view.time * 0.31 + t.seed) + 0.12 * sin(view.time * 0.83 + t.seed * 2.3); t.va += (-(t.a - idle) * 1.7 - t.va * 1.0) * h; t.vf += (-t.f * 46 - t.vf * 3.4) * h; if (hand.on && t.cx) { const d = hypot(t.cx - px, t.cy - py), k = max(0, 1 - d / 150); if (k) { t.va += clamp(hand.vx, -30, 30) * k * 0.055 * t.side; t.vf += clamp(hand.vy, -30, 30) * k * 0.05; } } t.a = clamp(t.a + t.va * h, -1.05, 1.05); t.f = clamp(t.f + t.vf * h, -0.42, 0.42); } put();
   });
-
-  /* ---------- how they look: a skin that breaks the light into colours ---------- */
-
-  const skins = GL.crowd(null, [4, 4], all.length), soap = GL.program(`${HEAD} layout(location=0) in vec4 place; layout(location=1) in vec4 more; out vec2 k; out vec2 at; flat out vec4 P; flat out vec4 C; void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.; k=c*1.30; P=place; C=more; at=place.xy+k*place.z; gl_Position=vec4(at.x/view.x*2.-1.,1.-at.y/view.y*2.,0.,1.); }`, `${HEAD} ${TOOLS} ${FOG} uniform sampler2D behind; uniform vec4 lamp; in vec2 k; in vec2 at; flat in vec4 P; flat in vec4 C; out vec4 o;
-    void main(){ float a=atan(k.y,k.x), poke=P.w-floor(P.w), seed=floor(P.w), r=length(k)*(1.+.010*sin(a*3.+view.w*1.6+seed)+.055*poke*sin(a*4.+view.w*19.)), px=1.5/P.z, lit=C.w, cover=smoothstep(1.+px,1.-px,r); vec3 glow=lamp.rgb*lit*(exp(-max(r-1.,0.)*9.)*.42)*smoothstep(1.30,1.02,length(k)); if(cover<=0.){ o=vec4(glow,0.); return; }
-      float z=sqrt(max(0.,1.-r*r)), rim=pow(1.-z,2.1); vec2 n=k/max(length(k),.001)*r, u=(at-n*P.z*(.18+1.1*pow(r,5.)))/view.xy; vec3 c=texture(behind,vec2(u.x,1.-u.y)).rgb*1.1;
-      float film=n.y*1.3+cloud(k*1.6+vec2(seed*3.1,view.w*.10))*1.7+z*.7; vec3 bow=.5+.5*cos(6.2831*(film*vec3(1.,1.22,1.46)+vec3(.0,.33,.62)));
-      c+=C.rgb*(.035+.10*rim+.055*smoothstep(-.4,.9,n.y)); c+=(mix(C.rgb,bow,.62)*rim*.62+bow*.030)*(1.-lit*.7); vec3 fire=lamp.rgb*(1.0+1.9*exp(-r*r*2.6)+.9*rim)*(.95+.05*sin(view.w*2.1+seed)); c=mix(c,fire,lit*.97);
-      // the light of the sky in it: a window at the top, a small one below
-      vec2 w=n-vec2(-.38,-.62); w=mat2(.84,-.54,.54,.84)*w; float win=smoothstep(.055,.0,length(max(abs(w)-vec2(.15,.045),0.))-.02); c+=vec3(.80,.95,1.)*win*(.24+.40*lit); c+=vec3(1.)*smoothstep(.055,.0,abs(r-.885))*smoothstep(.72,1.,dot(n/max(r,.01),vec2(.56,.83)))*.30;
-      o=vec4(c*cover+glow*(1.-cover),cover); }`, "soap");
-  GL.onleave(() => { pool.style.removeProperty("--pool"); pool.classList.remove("is-below"); for (const g of groups) g.title.removeAttribute("style"); for (const t of all) t.b.removeAttribute("style"); });
-  let warm = new Float32Array([1, 0.8, 0.4, 1]); Sea.sizes.push(() => { warm = new Float32Array([...Sea.rgb(getComputedStyle(document.documentElement).getPropertyValue("--lamp")), 1]); });
-  Sea.add("mid", (b, behind) => {
-    if (!on() || !soap.check()) return; let n = 0; const list = [...all].sort((p, q) => p.lit - q.lit); for (const t of list) { const y = box.y + t.y + rise(t) - view.cam; if (y < -140 || y > view.h + 140) continue; skins.data.set([box.x + t.x, y, t.r * t.big, floor(t.seed * 7) + min(0.98, t.poke), ...HUES[groups.indexOf(t.g) % HUES.length], t.lit], n++ * 8); }
-    GL.use(soap, { ...b, behind, lamp: warm }); GL.blend("over"); skins.draw(n);
-  });
-  return { pick, all, groups };
+  // On a wide screen all of them hang in one light. On a phone they hang one below the other, in two or three
+  groups.forEach((g, i) => Light.halt(stack, () => {
+    const p = pools[i], narrow = view.w < 600; if (!p) return null; const r = stack.getBoundingClientRect();
+    return { x: p.x, y: box.y + p.y, z: deep(), ax: box.x + box.w / 2, ay: box.y + (p.from + p.to) / 2, wide: narrow ? 0.66 : 0.98, power: narrow ? 1.4 : 1.2, fan: view.w * (narrow ? 0.44 : 0.12), gap: gap(), swing: 70, cord: narrow ? 150 : 0, soft: narrow ? 90 : 110,
+      door: [-1e5, i ? box.y + p.from - 26 : r.top + scrollY - 30, 1e5, pools[i + 1] ? box.y + p.to + 30 : r.bottom + scrollY - (view.w < 821 ? 26 : 4)] };
+  }, { lit: { getBoundingClientRect() { const p = pools[i] || { from: 0, to: 1 }, t = (box ? box.y : 0) - scrollY; return { left: 0, right: view.w, width: view.w, top: t + p.from, bottom: t + p.to, height: p.to - p.from }; } } }));
+  return { pick, all };
 })();

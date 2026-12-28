@@ -1,6 +1,6 @@
 /* page.js
    Reads index.html: the jobs, the projects, the tools. Nothing about them is written down a
-   second time, so a change in the text reaches the rope, the bubbles and the answers by itself. */
+   second time, so a change in the text reaches the sundial, the mobile and the answers by itself. */
 const Page = (() => {
   "use strict";
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -16,14 +16,14 @@ const Page = (() => {
 
   const read = (el, kind) => ({
     el, kind, name: text($("h2, h3, b", el)),
-    meta: parts($(".meta", el)), lead: text($(".lead, a > span", el)), points: $$("li, p:not([class])", el).map(text), link: text($(".go", el)), next: text($(".next", el)),
+    meta: parts($(".meta", el)), lead: text($(".lead, a span:not(.card)", el)), points: $$("li, p:not([class])", el).map(text), link: text($(".go", el)), next: text($(".next", el)),
     tools: text($(".built", el)).split(/\s*,\s*/).filter(Boolean),
   });
   const jobs = $$("#joblist > li").map((el) => read(el, "job")), projects = $$(".project").map((el) => read(el, "project")), repos = $$(".repos li").map((el) => read(el, "repo")), places = [...jobs, ...projects, ...repos].filter((p) => p.tools.length || p.kind === "repo"), entries = [...projects, ...repos, ...jobs];
   for (const j of jobs) j.year = (j.meta.match(/\b(?:19|20)\d\d\b/) || [String(new Date().getFullYear())])[0];
   // "June 2025 to September 2026" is 1 year 3 months. Without two dates to read, nothing is said
   const MONTHS = "january february march april may june july august september october november december".split(" "), months = (m, y) => +y * 12 + MONTHS.indexOf(m.toLowerCase());
-  for (const j of jobs) { const d = j.meta.match(new RegExp(`(${MONTHS.join("|")}) (\\d{4}) to (?:(${MONTHS.join("|")}) (\\d{4})|now)`, "i")), today = new Date(); if (!d) continue; const n = (d[3] ? months(d[3], d[4]) : today.getFullYear() * 12 + today.getMonth()) - months(d[1], d[2]), y = Math.floor(n / 12), m = n % 12, some = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : ""); j.months = Math.max(1, n); j.open = !d[3]; j.span = `${[some(y, "year"), some(m, "month")].filter(Boolean).join(" ") || "New"}${d[3] ? "" : " so far"}`; }
+  for (const j of jobs) { const d = j.meta.match(new RegExp(`(${MONTHS.join("|")}) (\\d{4}) to (?:(${MONTHS.join("|")}) (\\d{4})|now)`, "i")), today = new Date(); if (!d) continue; const n = (d[3] ? months(d[3], d[4]) : today.getFullYear() * 12 + today.getMonth()) - months(d[1], d[2]), y = Math.floor(n / 12), m = n % 12, some = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : ""); j.months = Math.max(1, n); j.open = !d[3]; j.from = months(d[1], d[2]); j.to = j.from + j.months; j.span = `${[some(y, "year"), some(m, "month")].filter(Boolean).join(" ") || "New"}${d[3] ? "" : " so far"}`; }
   // Does this job or project name this tool? Gives the line that says so, "" if the tool is
   // only in its list, title or link, and null if it is not there at all. "GitLab, GitHub" matches either one.
   const safe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
@@ -49,7 +49,7 @@ const Page = (() => {
   for (const j of jobs) { add(j.name, `${j.name}: ${j.meta}${j.span ? `. ${j.span[0].toUpperCase()}${j.span.slice(1)}.` : ""}`, $(".meta", j.el), 1, "long time"); j.points.filter((p) => p.split(" ").length > 3).forEach((p) => add(j.name, p, j.el)); }
   for (const p of projects) { add(p.name, p.lead, p.el); p.points.forEach((l) => add(p.name, l, p.el)); add(p.name, p.next, p.el, 0.9); }
   for (const p of places) if (p.tools.length) add(p.name, `Built with ${p.tools.join(", ")}`, p.el, 0.6);
-  for (const e of $$(".repos li")) add("GitHub", `${text($("b", e))}: ${text($("a > span", e))}`, e);
+  for (const e of $$(".repos li")) add("GitHub", `${text($("b", e))}: ${text($("a span:not(.card)", e))}`, e);
   for (const e of $$(".school")) add("Education", parts(e), e);
   for (const e of $$(".tools")) add("Stack", `${text(e.previousElementSibling)}: ${$$("li", e).map(text).join(", ")}`, e, 0.9);
   for (const e of $$("#contact .head .lead")) add("Contact", sentences(text(e))[0], e);
@@ -84,11 +84,11 @@ const Page = (() => {
   const toolIn = (s) => tools.find((t) => t.split(/\s*,\s*/).some((n) => new RegExp(`(^|[^a-z0-9])${safe(n)}(?![a-z0-9])`, "i").test(s))) || tools.find((t) => (s.toLowerCase().match(/[a-z]{5,}/g) || []).some((w) => t.toLowerCase().startsWith(w) && (!df.has(w) || stem(t.toLowerCase()) === w)));   // "postgres", but not a word with a meaning of its own on this page, like "graph"
   function answer(q) {
     const tool = toolIn(q);
-    if (tool) { const at = uses(tool), line = at.map((p) => mention(p, tool)).find(Boolean), names = at.map((p) => p.name); return at.length ? { places: at, say: `${/^(where|which|what)\b/i.test(q) ? "" : "Yes. "}${tool} is in ${few(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names)}.`, quote: line, from: at.find((p) => mention(p, tool) === line)?.name, el: at[0].el } : { say: `${tool} is on the tool list, but no job or project on this page uses it.`, el: $("#stack") }; }
+    if (tool) { const at = uses(tool), line = at.map((p) => mention(p, tool)).find(Boolean), names = at.map((p) => p.name), near = search(q).slice(0, 3).map((h) => h.i); return at.length ? { places: at, near, say: `${/^(where|which|what)\b/i.test(q) ? "" : "Yes. "}${tool} is in ${few(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names)}.`, quote: line, from: at.find((p) => mention(p, tool) === line)?.name, el: at[0].el } : { say: `${tool} is on the tool list, but no job or project on this page uses it.`, el: $("#stack") }; }
     if (!words(q).length) return { say: lines[0].line, from: lines[0].from, el: lines[0].el };   // "who is …?" with nothing but the name
-    const [best] = search(q); if (best && best.s > 0.16) { const l = lines[best.i]; return { say: l.line, from: l.from, el: l.el }; }
+    const hits = search(q), [best] = hits; if (best && best.s > 0.16) { const l = lines[best.i]; return { say: l.line, from: l.from, el: l.el, i: best.i, near: hits.slice(1, 4).map((h) => h.i) }; }
     return { none: true, say: `Nothing on this page answers that. Ask ${me.call} directly.`, el: $("#contact") };
   }
 
-  return { $, $$, node, text, me, jobs, projects, repos, places, entries, mention, uses, few, answer, COUNT };
+  return { $, $$, node, text, me, lines, jobs, projects, repos, places, entries, mention, uses, few, answer, COUNT };
 })();

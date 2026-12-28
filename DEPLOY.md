@@ -18,28 +18,33 @@ Each run:
 
 **Uploaded:** `index.html` (all the words), `index.css` (layout and colours), `page.js` (reads the
 projects, jobs and tools from `index.html`, and searches them), `gl.js` (talks to the graphics card),
-`sea.js` (the sky, the water, the light in it, and the one loop that draws everything), `ice.js` and
-`opening.js` (the name in letters of ice, and the first screen), `life.js` (fish, bubbles, drops, the
-snow of the deep), `creatures.js` and `work.js` (the animals, and which one belongs to which project),
-`rope.js` (the rope beside the jobs), `tools.js` (the bubbles), `sonar.js` (the round screen beside the
-questions), `cave.js` (the game), `ground.js` (the sea floor), `index.js` (puts the page together, the
-menu, the depth, the form), `art/` (the link-preview image), `fonts/`, `MohdSakib_Resume.pdf`.
+`light.js` (the wall, three lamps for every part of the page, their light, and the one loop that draws it all), `shapes.js`
+and `parts.js` (words and drawings built out of hundreds of small parts), `figures.js` (the drawings),
+`plates.js` (the shadows of labels, buttons and wires), `lamps.js` (pulling the lamps and switching them
+off), `opening.js` (the name on the first screen), `shows.js` (the drawings beside the projects),
+`dial.js` (the sundial beside the jobs), `tools.js` (the mobile), `torch.js` (the wall that is asked),
+`angle.js` (the game), `guest.js` (the visitor's name beside the form), `moth.js` (a moth), `index.js`
+(puts the page together, the menu, the form), `art/` (the link-preview image), `fonts/`,
+`MohdSakib_Resume.pdf`.
 
 **To change, add or remove a project, a job or a tool, edit `index.html` and nothing else.** The
-comment above the projects says how. A project gets its animal with `data-creature`, and without it the
-next free one. The rope gets one knot for every month, counted from the dates of the jobs ("June 2025 to
-September 2026", or "to now"), the size of a bubble is how many jobs and projects use that tool, and the
-answers are looked up in the same words. A line with `class="next"` is for something planned: it has a
-hollow dot, and the page never counts it as done. The name on the first screen is the `<h1>`.
+comment above the projects says how. What the parts beside a project add up to on the wall is chosen with
+`data-shadow`, and without it the next free drawing is taken; the line below it is the
+`<p class="shadow">`. Every tool in the `class="built"` list becomes a button that takes its share of the
+parts out. The sundial gets one mark for every month, counted from the dates of the jobs ("June 2025 to
+September 2026", or "to now"), the size of a plate on the mobile is how many jobs and projects use that
+tool, and the answers are looked up in the same words. A line with `class="next"` is for something
+planned: it has a hollow dot, and the page never counts it as done. The name on the first screen is the
+`<h1>`.
 
-**The colours of the water are in `index.css`.** Every part of the page has two, `--water` where it
-begins and `--below` where it ends, and the light, the haze and the bar of a phone browser follow them.
-Keep them dark enough for white text. `--sky-0` to `--sky-3` are the sunset. How many metres deep a part
-is stands in `index.html` as `data-depth`. `art/card.jpg` is a photograph of the first screen, so take a
-new one if the name, the headline or the sky changes.
+**The colours are in `index.css`.** `--gel-1` to `--gel-3` are the three lamps. Every part of the page
+has a `--wall`, the paint where a lamp shines on it, and a `--shade`, the same wall in the dark. Words
+stand in the dark, so keep the shades deep. `art/card.jpg` is a photograph of the first screen, so take a
+new one if the name, the headline or the first wall changes.
 
-**Where the water cannot be drawn** (no WebGL, no JavaScript, on paper) the same words stand on plain
-colours. For visitors who asked their system for less motion the water stands still.
+**Where the wall cannot be drawn** (no WebGL, no JavaScript, on paper) the same words stand on plain
+colours. For visitors who asked their system for less motion nothing moves, and the shadows are complete
+from the start.
 
 **Never uploaded:** `.git/`, `.github/`, `.gitignore`, `*.md` (this file).
 
@@ -201,10 +206,11 @@ If you ever replace a font file, give it a new name (e.g. `PortfolioSans-v2.woff
 `index.css` and the preload tags in `index.html`. Otherwise returning visitors keep the old font
 for up to a year.
 
-The fonts are Portfolio Sans, one variable file for all the text, and Sofia Ice for the big name. Both
-are under the SIL Open Font License and cut down to Latin letters, digits and common punctuation, with
-their copyright and licence notes still inside. Portfolio Sans is Mona Sans: its licence keeps the name
-"Mona" for the uncut original. Characters outside that set still show, in the visitor's system font.
+The fonts are Portfolio Sans, one variable file for all the text, and Anybody in two widths for the name
+and the headings. Both are under the SIL Open Font License and cut down to Latin letters, digits and
+common punctuation, with their copyright and licence notes still inside. Portfolio Sans is Mona Sans: its
+licence keeps the name "Mona" for the uncut original. Characters outside that set still show, in the
+visitor's system font.
 
 ## Troubleshooting
 

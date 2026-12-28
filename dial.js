@@ -1,0 +1,32 @@
+/* dial.js
+   A sundial beside the jobs. It has one mark for every month since the first of them, counted from the dates in
+   index.html. The lamps are its sun: they go round it while the page is being scrolled, and the shadow of the rod
+   points to the month that is being read. On a narrow screen a small one stays at the upper edge. */
+const Dial = (() => {
+  "use strict";
+  if (!GL || !Light) return null;
+  const { $, node, jobs } = Page, { view, lamps, clamp } = Light, { sin, cos, atan2, hypot, abs, min, max, PI, round, sign } = Math, box = $("#dial"), dated = jobs.filter((j) => j.from != null); if (!box) return null; if (!dated.length) { box.parentElement.classList.add("is-plain"); box.remove(); return null; }
+  const NAMES = "January February March April May June July August September October November December".split(" "), first = min(...dated.map((j) => j.from)), last = max(...dated.map((j) => j.to), first + 1), svg = (tag, a = {}, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
+  for (const j of dated) if (j.span) $(".meta", j.el)?.after(node("p", { className: "span", textContent: j.span }));
+  // where everything is: the middle, how large, and the direction of the oldest and the newest month, in degrees from the top
+  const ROUND = { w: 600, h: 600, x: 300, y: 300, r: 282, a: -138, b: 138, hand: 196 }, FAN = { w: 390, h: 142, x: 195, y: -44, r: 176, a: 231, b: 129, hand: 132 }; let G = null, hands = [], ticks = [], bands = [], says = null, m = last, spot = null, shown = -1; const sun = { x: 0, y: 0 };
+  const way = (k) => { const a = (G.a + (k - first) / (last - first) * (G.b - G.a)) * PI / 180; return [sin(a), -cos(a)]; }, at = (k, r) => { const [x, y] = way(k); return [G.x + x * r, G.y + y * r]; }, two = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  function build() {
+    const narrow = view.w < 821, plan = narrow ? FAN : ROUND; if (plan === G) return; G = plan; const small = narrow, pic = svg("svg", { viewBox: `0 0 ${G.w} ${G.h}`, preserveAspectRatio: "xMidYMin meet" }), band = small ? 7 : 17; ticks = []; bands = [];
+    for (const j of dated) { const gap = small ? 0.16 : 0.12, a = at(j.from + gap, G.r - band / 2), b = at(max(j.from + gap + 0.2, j.to - gap), G.r - band / 2), big = abs((j.to - j.from) / (last - first) * (G.b - G.a)) > 180 ? 1 : 0, e = svg("path", { class: "dial__band", d: `M${two(a)}A${G.r - band / 2} ${G.r - band / 2} 0 ${big} ${G.b > G.a ? 1 : 0} ${two(b)}`, "stroke-width": band }); pic.append(e); bands.push([j, e]); }
+    for (let k = first; k <= last; k++) { const year = k % 12 === 0, o = G.r - band - (small ? 3 : 7), e = svg("path", { class: "dial__tick", d: `M${two(at(k, o))}L${two(at(k, o - (year ? (small ? 9 : 22) : small ? 4.5 : 10)))}`, "stroke-width": year ? (small ? 2 : 4) : small ? 1.1 : 2 }); pic.append(e); ticks.push(e); if (year) { const p = at(k, o - (small ? 19 : 42)); pic.append(svg("text", { class: "dial__year", x: p[0].toFixed(1), y: (p[1] + (small ? 4 : 6)).toFixed(1), "font-size": small ? 11 : 17 }, String(k / 12))); } }
+    hands = ["#12455a", "#4a1f6e", "#6a3206"].map((c) => svg("path", { class: "dial__hand", stroke: c, "stroke-width": small ? 6 : 12 })); pic.append(...hands, svg("circle", { class: "dial__rod", cx: G.x, cy: small ? 0 : G.y, r: small ? 9 : 15 }));
+    says = [svg("text", { class: "dial__say", x: small ? 16 : 300, y: small ? 28 : 545, "font-size": small ? 15.5 : 34, "text-anchor": small ? "start" : "middle" }), svg("text", { class: "dial__who", x: small ? G.w - 16 : 300, y: small ? 27 : 576, "font-size": small ? 13 : 20, "text-anchor": small ? "end" : "middle" })]; pic.append(...says); box.replaceChildren(pic); shown = -1;
+  }
+  // Which month lies on the line where one reads?
+  function reading() { const y = view.tall * (view.w < 821 ? 0.42 : 0.46); let best = last; for (const j of dated) { const r = j.el.getBoundingClientRect(); if (r.top > y) break; best = j.to - (j.to - j.from) * clamp((y - r.top) / max(1, r.height), 0, 1); } return best; }
+  const look = () => { const r = box.getBoundingClientRect(); spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
+  const room = $("#experience"), stay = Light.halt(room, () => ({ x: view.w * 0.3, y: 0, z: 430, ax: view.w * 0.3, ay: 0, wide: 0.72, power: 1.5, fan: 0, gap: min(46, 24 + view.w * 0.014), swing: 60, door: Light.door(box, [$("#joblist"), $(".head", room)]), soft: 130 }), { lit: $("#joblist"), live(now) { const narrow = view.w < 821; if (narrow) { Object.assign(now, { x: view.w * 0.5, y: scrollY - 30, z: 260, ax: view.w * 0.5, ay: scrollY - 60, wide: 0.5, power: 0 }); return; } look(); const [x, y] = way(m), r = spot.r * 0.44; sun.x = spot.x - x * r; sun.y = spot.y + scrollY - y * r; Object.assign(now, { x: sun.x, y: sun.y, z: spot.r * 1.46, ax: spot.x - x * r * 0.5, ay: spot.y + scrollY - y * r * 0.5 }); } });
+  Light.sizes.push(() => { build(); const r = room.getBoundingClientRect(); stay.box = { y: r.top + scrollY, h: r.height }; });
+  Light.step((dt) => {
+    if (!G || !stay.box || stay.box.y > view.cam + view.h + 60 || stay.box.y + stay.box.h < view.cam - 60) return; look(); const want = reading(), d = want - m, most = dt * (last - first) * 0.42; m = view.still || shown < 0 ? want : m + sign(d) * min(abs(d) * (1 - Math.exp(-dt * 7)), most);
+    const small = G === FAN, [x, y] = way(m); hands.forEach((h, i) => { let a = atan2(x, -y), l = G.hand; const k = stay.lamps[i]; if (small) a += (i - 1) * 0.05 + k.ox * 0.002; else { const r = spot.r * 0.44, dx = k.x - sun.x, dy = k.y - sun.y, side = clamp((dx * y - dy * x) / r, -1.2, 1.2), more = clamp(-(dx * x + dy * y) / r, -0.6, 0.6); a += side * 0.55; l *= 1 + more * 0.35; } const o = small ? 44 : 0; h.setAttribute("d", `M${two([G.x + sin(a) * o, G.y - cos(a) * o])}L${two([G.x + sin(a) * l, G.y - cos(a) * l])}`); h.style.opacity = (0.44 * lamps[i].bright * (small ? 1 : k.glow || 0)).toFixed(3); });
+    const now = clamp(round(m), first, last); if (now === shown) return; ticks[shown - first]?.classList.remove("is-on"); ticks[now - first]?.classList.add("is-on"); shown = now; const j = dated.find((j) => m <= j.to + 0.01 && m >= j.from - 0.01) || dated.find((j) => j.from <= m) || dated[dated.length - 1]; says[0].textContent = `${NAMES[now % 12]} ${Math.floor(now / 12)}`; says[1].textContent = j.name; for (const [o, e] of bands) e.classList.toggle("is-on", o === j);
+  });
+  return { get month() { return m; } };
+})();
